@@ -8,6 +8,7 @@ on:
       - 'App.tsx'
       - 'package.json'
       - 'app.json'
+      - 'assets/haby-icon.png.base64'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -20,6 +21,12 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Prepare Haby app icon
+        run: |
+          mkdir -p assets
+          base64 --decode assets/haby-icon.png.base64 > assets/haby-icon.png
+          file assets/haby-icon.png
 
       - name: Setup Node
         uses: actions/setup-node@v4
