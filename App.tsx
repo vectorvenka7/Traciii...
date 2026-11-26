@@ -118,6 +118,7 @@ function AppInner() {
   const [endpoint,setEndpoint] = useState('https://api.openai.com/v1/chat/completions');
   const [model,setModel] = useState('gpt-4o-mini');
   const [keyLoaded,setKeyLoaded] = useState(false);
+  const [darkMode,setDarkMode] = useState(false);
   const [habits,setHabits] = useState<Habit[]>([]);
   const [habitLogs,setHabitLogs] = useState<HabitLog[]>([]);
   const [habitModal,setHabitModal] = useState(false);
@@ -136,6 +137,8 @@ function AppInner() {
     setFolders(fs.map(x=>x.name));
     setHabits(await db.getAllAsync<Habit>('SELECT * FROM habits ORDER BY created_at DESC'));
     setHabitLogs(await db.getAllAsync<HabitLog>('SELECT * FROM habit_logs ORDER BY completed_date DESC'));
+    const savedTheme = await SecureStore.getItemAsync('trackii.theme');
+    setDarkMode(savedTheme === 'dark');
     const savedKey = await SecureStore.getItemAsync('trackii.ai.key');
     const savedEndpoint = await SecureStore.getItemAsync('trackii.ai.endpoint');
     const savedModel = await SecureStore.getItemAsync('trackii.ai.model');
@@ -174,6 +177,12 @@ function AppInner() {
   },[]);
 
   useEffect(()=>{ if (ready && !unlocked) authenticate(); },[ready,unlocked,authenticate]);
+
+  const toggleTheme = useCallback(async () => {
+    const next = !darkMode;
+    setDarkMode(next);
+    await SecureStore.setItemAsync('trackii.theme',next?'dark':'light').catch(()=>{});
+  },[darkMode]);
 
   const refresh = useCallback(async () => {
     const db = await dbPromise;
@@ -371,8 +380,10 @@ function AppInner() {
   if (!ready) return <SafeAreaView style={s.safe}><ActivityIndicator color={BLUE} style={{marginTop:80}}/><Text style={s.loading}>Preparing your private notes...</Text></SafeAreaView>;
   if (!unlocked) return <SafeAreaView style={s.lockScreen}><StatusBar style="dark"/><View style={s.lockLogo}><Text style={s.lockLogoText}>T</Text></View><Text style={s.lockTitle}>Your space, protected.</Text><Text style={s.lockSub}>Unlock Trackii to access your personal sheets.</Text><Pressable style={s.primaryButton} onPress={authenticate} disabled={authBusy}><Text style={s.primaryText}>{authBusy?'Waiting for authentication...':'Unlock with biometrics'}</Text></Pressable><Text style={s.lockFoot}>Your notes are stored locally on this device.</Text></SafeAreaView>;
 
-  return <SafeAreaView style={s.safe}>
-    <StatusBar style="dark"/>
+  const theme = darkMode ? {bg:'#101827',surface:'#1B2738',surface2:'#243247',text:'#F3F6FC',muted:'#A7B4C8',border:'#34445B',soft:'#202F45',field:'#172235'} : {bg:BG,surface:'#FFFFFF',surface2:'#F6F8FC',text:INK,muted:MUTED,border:'#E8EDF5',soft:'#E8F0FF',field:'#F6F8FC'};
+
+  return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}>
+    <StatusBar style={darkMode?'light':'dark'}/>
     {tab==='Home'&&<>
       <Header title="Your space." sub="A calm place for everything on your mind"/>
       <View style={s.hero}><Text style={s.heroEyebrow}>YOUR PERSONAL SPACE</Text><Text style={s.heroTitle}>Keep thoughts{'\n'}moving forward.</Text><Text style={s.heroText}>{notes.filter(n=>!n.archived).length} sheets · stored on this device</Text></View>
@@ -427,12 +438,13 @@ function AppInner() {
     {tab==='Settings'&&<>
       <Header title="Your Trackii." sub="Privacy, preferences and AI connection"/>
       <ScrollView contentContainerStyle={{padding:20,paddingBottom:110,gap:14}}>
-        <View style={s.settingsCard}><Text style={s.section}>PRIVACY & STORAGE</Text><View style={s.settingRow}><Text style={s.settingLabel}>Storage</Text><Text style={s.settingValue}>Local SQLite</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>App lock</Text><Text style={s.settingValue}>Biometric</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>Sheets</Text><Text style={s.settingValue}>{notes.length}</Text></View><Pressable style={s.outlineButton} onPress={exportBackup}><Text style={s.outlineText}>Export notes backup (JSON)</Text></Pressable></View>
+        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={[s.section,{color:theme.muted}]}>APPEARANCE</Text><View style={s.settingRow}><View style={{flex:1}}><Text style={[s.settingLabel,{color:theme.text}]}>Dark mode</Text><Text style={{fontSize:10,color:theme.muted,marginTop:4}}>Use a darker interface across Trackii</Text></View><Pressable onPress={toggleTheme} style={{backgroundColor:darkMode?BLUE:'#E6ECF5',borderRadius:20,paddingHorizontal:14,paddingVertical:8}}><Text style={{fontSize:11,fontWeight:'900',color:darkMode?'#FFFFFF':'#52627A'}}>{darkMode?'ON':'OFF'}</Text></Pressable></View><View style={{flexDirection:'row',gap:8,marginTop:12}}><Pressable onPress={()=>{setDarkMode(false);SecureStore.setItemAsync('trackii.theme','light').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:!darkMode?BLUE:theme.surface2,alignItems:'center'}}><Text style={{color:!darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☀ Light</Text></Pressable><Pressable onPress={()=>{setDarkMode(true);SecureStore.setItemAsync('trackii.theme','dark').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:darkMode?BLUE:theme.surface2,alignItems:'center'}}><Text style={{color:darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☾ Dark</Text></Pressable></View></View>
+        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.section}>PRIVACY & STORAGE</Text><View style={s.settingRow}><Text style={s.settingLabel}>Storage</Text><Text style={s.settingValue}>Local SQLite</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>App lock</Text><Text style={s.settingValue}>Biometric</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>Sheets</Text><Text style={s.settingValue}>{notes.length}</Text></View><Pressable style={s.outlineButton} onPress={exportBackup}><Text style={s.outlineText}>Export notes backup (JSON)</Text></Pressable></View>
         <View style={s.settingsCard}><Text style={s.section}>ONLINE AI CONNECTION</Text><Text style={s.fieldLabel}>API endpoint</Text><TextInput value={endpoint} onChangeText={setEndpoint} autoCapitalize="none" style={s.field} placeholder="https://api.openai.com/v1/chat/completions"/><Text style={s.fieldLabel}>Model</Text><TextInput value={model} onChangeText={setModel} autoCapitalize="none" style={s.field} placeholder="gpt-4o-mini"/><Text style={s.fieldLabel}>API key</Text><TextInput value={apiKey} onChangeText={setApiKey} secureTextEntry autoCapitalize="none" style={s.field} placeholder="Paste your provider API key"/><Pressable style={s.primaryButton} onPress={saveAISettings}><Text style={s.primaryText}>Save AI connection</Text></Pressable><Text style={s.smallPrint}>The API key is stored using the device secure storage. For a personal build this is convenient, but a key embedded in a mobile app is not as secure as a private server proxy. Use a restricted key and set provider spending limits.</Text></View>
         <View style={s.settingsCard}><Text style={s.section}>ABOUT</Text><Text style={s.settingValue}>Trackii · Version 1.0.0</Text><Text style={s.smallPrint}>Local-first personal notes. No account or cloud sync is configured.</Text></View>
       </ScrollView>
     </>}
-    <View style={s.tabBar}>
+    <View style={[s.tabBar,{backgroundColor:theme.surface,borderColor:theme.border}]}>
       {(['Home','Sheets','Habits','Schedule','AI','Settings'] as Tab[]).map((t,i)=><Pressable key={t} onPress={()=>setTab(t)} style={s.tab}><Text style={[s.tabIcon,{color:tab===t?BLUE:MUTED}]}>{['⌂','▤','✓','◷','✦','⚙'][i]}</Text><Text style={[s.tabText,{color:tab===t?BLUE:MUTED,fontWeight:tab===t?'800':'500'}]}>{t}</Text></Pressable>)}
     </View>
 
