@@ -13,7 +13,8 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSFaceIDUsageDescription": "Haby uses Face ID to protect your private notes."
-      }
+      },
+      "icon": "./assets/haby-icon.png"
     },
     "android": {
       "package": "com.trackii.notes",
@@ -23,7 +24,11 @@
         "READ_MEDIA_IMAGES",
         "READ_MEDIA_VIDEO",
         "POST_NOTIFICATIONS"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/haby-icon.png",
+        "backgroundColor": "#120B24"
+      }
     },
     "plugins": [
       [
@@ -60,6 +65,7 @@
           }
         }
       ]
-    ]
+    ],
+    "icon": "./assets/haby-icon.png"
   }
 }
