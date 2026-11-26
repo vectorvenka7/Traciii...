@@ -119,6 +119,7 @@ function AppInner() {
   const [model,setModel] = useState('gpt-4o-mini');
   const [keyLoaded,setKeyLoaded] = useState(false);
   const [darkMode,setDarkMode] = useState(false);
+  const [homeSelectedDate,setHomeSelectedDate] = useState(dayKey(new Date()));
   const [habits,setHabits] = useState<Habit[]>([]);
   const [habitLogs,setHabitLogs] = useState<HabitLog[]>([]);
   const [habitModal,setHabitModal] = useState(false);
@@ -385,11 +386,69 @@ function AppInner() {
   return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}>
     <StatusBar style={darkMode?'light':'dark'}/>
     {tab==='Home'&&<>
-      <Header title="Your space." sub="A calm place for everything on your mind"/>
-      <View style={[s.hero,{backgroundColor:darkMode?'#203451':'#E8F0FF'}]}><Text style={s.heroEyebrow}>YOUR PERSONAL SPACE</Text><Text style={[s.heroTitle,{color:darkMode?'#F3F6FC':INK}]}>Keep thoughts{'\n'}moving forward.</Text><Text style={s.heroText}>{notes.filter(n=>!n.archived).length} sheets · stored on this device</Text></View>
-      <View style={s.sectionRow}><Text style={s.section}>RECENT SHEETS</Text><Pressable onPress={()=>setTab('Sheets')}><Text style={s.link}>See all</Text></Pressable></View>
-      <FlatList data={notes.filter(n=>!n.archived).slice(0,4)} keyExtractor={n=>n.id} renderItem={({item})=><NoteCard item={item}/>} contentContainerStyle={{paddingHorizontal:20,paddingBottom:110,gap:12}} ListEmptyComponent={<Text style={s.empty}>Your first sheet is waiting. Tap + to create it.</Text>}/>
-      <Pressable onPress={newNote} style={s.fab}><Text style={s.fabText}>＋</Text></Pressable>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:112}}>
+        <View style={[s.header,{paddingTop:18}]}>
+          <View style={{flex:1}}>
+            <Text style={[s.brand,{color:darkMode?'#B9A7FF':'#6D63C8'}]}>TRACKII · PERSONAL SPACE</Text>
+            <Text style={[s.heading,{fontSize:25,color:theme.text}]}>Your day, in focus.</Text>
+            <Text style={[s.sub,{color:theme.muted}]}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})} · Make room for what matters</Text>
+          </View>
+          <Pressable onPress={()=>setTab('Sheets')} style={{width:46,height:46,borderRadius:23,backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,alignItems:'center',justifyContent:'center'}}>
+            <Text style={{fontSize:22,color:theme.text}}>⌕</Text>
+          </Pressable>
+        </View>
+        <View style={{marginHorizontal:20,marginTop:10,marginBottom:18,padding:20,minHeight:166,borderRadius:24,backgroundColor:darkMode?'#4B3C83':'#B9A7FF',overflow:'hidden',justifyContent:'space-between'}}>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start'}}>
+            <View style={{flex:1,paddingRight:8}}>
+              <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.5,color:darkMode?'#E7DEFF':'#43347A'}}>TODAY'S RESET</Text>
+              <Text style={{fontSize:27,lineHeight:31,fontWeight:'900',letterSpacing:-0.8,color:darkMode?'#FFFFFF':'#17142B',marginTop:12}}>Small steps.{'\n'}Clear mind.</Text>
+              <Text style={{fontSize:11,color:darkMode?'#E9E3FF':'#34295D',marginTop:9}}>Capture a thought. Complete one thing.</Text>
+            </View>
+            <View style={{width:94,height:94,borderRadius:32,backgroundColor:darkMode?'#7966B5':'#F5A94F',alignItems:'center',justifyContent:'center',transform:[{rotate:'-8deg'}]}}>
+              <Text style={{fontSize:48,color:'#FFFFFF'}}>✦</Text>
+            </View>
+          </View>
+          <Pressable onPress={newNote} style={{alignSelf:'flex-start',backgroundColor:darkMode?'#F4F0FF':'#211B3B',paddingHorizontal:15,paddingVertical:10,borderRadius:18,marginTop:14}}>
+            <Text style={{fontSize:11,fontWeight:'900',color:darkMode?'#211B3B':'#FFFFFF'}}>＋ New note</Text>
+          </Pressable>
+        </View>
+        <View style={{paddingHorizontal:20,marginBottom:23}}>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+            <Text style={[s.section,{color:theme.muted}]}>THIS WEEK</Text><Text style={{fontSize:10,color:theme.muted}}>Choose a day</Text>
+          </View>
+          <View style={{flexDirection:'row',justifyContent:'space-between',gap:5}}>
+            {Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-d.getDay()+i);const key=dayKey(d);const selected=homeSelectedDate===key;return <Pressable key={key} onPress={()=>setHomeSelectedDate(key)} style={{flex:1,minHeight:67,borderRadius:18,borderWidth:1,borderColor:selected?(darkMode?'#B9A7FF':'#15131F'):theme.border,backgroundColor:selected?(darkMode?'#B9A7FF':'#15131F'):theme.surface,alignItems:'center',justifyContent:'center',gap:5}}>
+              <Text style={{fontSize:10,color:selected?(darkMode?'#211B3B':'#FFFFFF'):theme.muted,fontWeight:'600'}}>{WEEKDAYS[d.getDay()]}</Text>
+              <Text style={{fontSize:14,color:selected?(darkMode?'#211B3B':'#FFFFFF'):theme.text,fontWeight:'800'}}>{d.getDate()}</Text>
+            </Pressable>;})}
+          </View>
+        </View>
+        <View style={{paddingHorizontal:20}}>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+            <Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.5,color:theme.text}}>Your plan</Text>
+            <Pressable onPress={()=>setTab('Habits')}><Text style={{fontSize:11,color:darkMode?'#B9A7FF':'#6D63C8',fontWeight:'800'}}>View habits →</Text></Pressable>
+          </View>
+          <View style={{flexDirection:'row',gap:10}}>
+            <Pressable onPress={()=>setTab('Sheets')} style={{flex:1,minHeight:178,borderRadius:22,backgroundColor:darkMode?'#6B4B34':'#FFBD5D',padding:16,justifyContent:'space-between'}}>
+              <View><View style={{alignSelf:'flex-start',backgroundColor:'rgba(255,255,255,0.42)',paddingHorizontal:10,paddingVertical:5,borderRadius:14}}><Text style={{fontSize:10,color:darkMode?'#FFF4E8':'#65401A',fontWeight:'800'}}>YOUR NOTES</Text></View>
+                <Text style={{fontSize:22,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{notes.filter(n=>!n.archived).length} sheets</Text><Text style={{fontSize:11,color:darkMode?'#F8E8DC':'#67451F',marginTop:5}}>Thoughts saved locally</Text></View>
+              <Text style={{fontSize:28,color:darkMode?'#FFFFFF':'#5A3713'}}>▤</Text>
+            </Pressable>
+            <Pressable onPress={()=>setTab('Habits')} style={{flex:1,minHeight:178,borderRadius:22,backgroundColor:darkMode?'#334E68':'#A9CCFF',padding:16,justifyContent:'space-between'}}>
+              <View><View style={{alignSelf:'flex-start',backgroundColor:'rgba(255,255,255,0.48)',paddingHorizontal:10,paddingVertical:5,borderRadius:14}}><Text style={{fontSize:10,color:darkMode?'#FFFFFF':'#294466',fontWeight:'800'}}>HABIT TRACKER</Text></View>
+                <Text style={{fontSize:22,fontWeight:'900',color:darkMode?'#FFFFFF':'#172B45',marginTop:18}}>{habits.length} habits</Text><Text style={{fontSize:11,color:darkMode?'#D9E8F6':'#355477',marginTop:5}}>{habitLogs.filter(x=>x.completed_date===homeSelectedDate).length} done on selected day</Text></View>
+              <Text style={{fontSize:28,color:darkMode?'#FFFFFF':'#355477'}}>✓</Text>
+            </Pressable>
+          </View>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:24,marginBottom:12}}>
+            <Text style={{fontSize:19,fontWeight:'900',color:theme.text}}>Recent sheets</Text>
+            <Pressable onPress={()=>setTab('Sheets')}><Text style={{fontSize:11,color:darkMode?'#B9A7FF':'#6D63C8',fontWeight:'800'}}>See all →</Text></Pressable>
+          </View>
+          {notes.filter(n=>!n.archived).slice(0,3).map(n=><View key={n.id} style={{marginBottom:10}}><NoteCard item={n}/></View>)}
+          {notes.filter(n=>!n.archived).length===0&&<Text style={[s.empty,{color:theme.muted}]}>Your first note is waiting. Tap the button above to create it.</Text>}
+        </View>
+      </ScrollView>
+      <Pressable onPress={newNote} style={[s.fab,{backgroundColor:darkMode?'#8E7BD2':BLUE}]}><Text style={s.fabText}>＋</Text></Pressable>
     </>}
     {tab==='Sheets'&&<>
       <Header title="All sheets." sub="Your notes, organised your way"/>
