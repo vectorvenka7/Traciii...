@@ -1,5 +1,5 @@
 {
-  "name": "trackii",
+  "name": "haby",
   "version": "1.0.0",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
@@ -21,7 +21,8 @@
     "expo-status-bar": "~3.0.9",
     "react": "19.1.0",
     "react-native": "0.81.5",
-    "react-native-safe-area-context": "~5.6.0"
+    "react-native-safe-area-context": "~5.6.0",
+    "expo-build-properties": "~1.0.9"
   },
   "devDependencies": {
     "@types/react": "~19.1.10",
