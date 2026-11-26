@@ -1,4 +1,4 @@
-# Trackii — full project source
+# Haby — full project source
 
 A local-first personal notes app for Android and iOS, built with Expo React Native and TypeScript.
 
@@ -7,9 +7,9 @@ A local-first personal notes app for Android and iOS, built with Expo React Nati
 - AI: online, configurable OpenAI-compatible chat-completions endpoint
 - Security: biometric unlock with device passcode fallback
 - Design: elegant, minimal blue interface
-- App ID: `com.trackii.notes`
+- App ID: `com.haby.notes`
 
-## Included
+## Build-size optimisations\n- Android release builds enable R8 minification, ProGuard optimisation and resource shrinking.\n- SQLite FTS extension is disabled because the app does not currently use full-text search.\n- Camera permission is not requested; attachments use the photo/video library picker.\n\n## Included
 - Home, Sheets, Schedule, AI and Settings screens
 - SQLite notes and folder tables
 - Create, edit, search, pin and delete notes
