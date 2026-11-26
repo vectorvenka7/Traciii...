@@ -18,7 +18,11 @@ const MUTED = '#71809A';
 const BG = '#F4F7FC';
 const PALETTE = ['#FFFFFF','#EAF2FF','#E9F8F4','#FFF4DF','#FCEEF3','#F0EDFF'];
 const DB_NAME = 'trackii.db';
-type Tab = 'Home'|'Sheets'|'Schedule'|'AI'|'Settings';
+type Tab = 'Home'|'Sheets'|'Habits'|'Schedule'|'AI'|'Settings';
+type Habit = {id:string; name:string; days:string; created_at:string};
+type HabitLog = {id:string; habit_id:string; completed_date:string; feedback:string|null};
+const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const dayKey = (d:Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 type Note = {
   id:string; title:string; body:string; folder:string; color:string;
   created_at:string; updated_at:string; pinned:number; archived:number;
@@ -58,6 +62,20 @@ async function initialiseDatabase() {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS notes_updated_idx ON notes(updated_at);
+    CREATE TABLE IF NOT EXISTS habits (
+      id TEXT PRIMARY KEY NOT NULL,
+      name TEXT NOT NULL,
+      days TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS habit_logs (
+      id TEXT PRIMARY KEY NOT NULL,
+      habit_id TEXT NOT NULL,
+      completed_date TEXT NOT NULL,
+      feedback TEXT,
+      UNIQUE(habit_id, completed_date),
+      FOREIGN KEY(habit_id) REFERENCES habits(id) ON DELETE CASCADE
+    );
   `);
   await db.runAsync(
     'INSERT OR IGNORE INTO folders (id,name,created_at) VALUES (?,?,?)',
@@ -100,6 +118,15 @@ function AppInner() {
   const [endpoint,setEndpoint] = useState('https://api.openai.com/v1/chat/completions');
   const [model,setModel] = useState('gpt-4o-mini');
   const [keyLoaded,setKeyLoaded] = useState(false);
+  const [habits,setHabits] = useState<Habit[]>([]);
+  const [habitLogs,setHabitLogs] = useState<HabitLog[]>([]);
+  const [habitModal,setHabitModal] = useState(false);
+  const [habitName,setHabitName] = useState('');
+  const [habitDays,setHabitDays] = useState<string[]>(['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+  const [completionHabit,setCompletionHabit] = useState<Habit|null>(null);
+  const [completionDate,setCompletionDate] = useState(dayKey(new Date()));
+  const [completionFeedback,setCompletionFeedback] = useState('');
+  const [completionModal,setCompletionModal] = useState(false);
 
   const loadData = useCallback(async () => {
     const db = await initialiseDatabase();
@@ -107,6 +134,8 @@ function AppInner() {
     const fs = await db.getAllAsync<{name:string}>('SELECT name FROM folders ORDER BY name COLLATE NOCASE');
     setNotes(rows);
     setFolders(fs.map(x=>x.name));
+    setHabits(await db.getAllAsync<Habit>('SELECT * FROM habits ORDER BY created_at DESC'));
+    setHabitLogs(await db.getAllAsync<HabitLog>('SELECT * FROM habit_logs ORDER BY completed_date DESC'));
     const savedKey = await SecureStore.getItemAsync('trackii.ai.key');
     const savedEndpoint = await SecureStore.getItemAsync('trackii.ai.endpoint');
     const savedModel = await SecureStore.getItemAsync('trackii.ai.model');
@@ -153,11 +182,41 @@ function AppInner() {
     setFolders(fs.map(x=>x.name));
   },[]);
 
+  const refreshHabits = useCallback(async()=>{
+    const db=await dbPromise;
+    setHabits(await db.getAllAsync<Habit>('SELECT * FROM habits ORDER BY created_at DESC'));
+    setHabitLogs(await db.getAllAsync<HabitLog>('SELECT * FROM habit_logs ORDER BY completed_date DESC'));
+  },[]);
   const visibleNotes = useMemo(()=>notes.filter(n=>
     !n.archived &&
     (folderFilter==='All'||n.folder===folderFilter) &&
     `${n.title} ${n.body} ${n.folder}`.toLowerCase().includes(search.toLowerCase())
   ),[notes,folderFilter,search]);
+
+  function openNewHabit() { setHabitName(''); setHabitDays(['Mon','Tue','Wed','Thu','Fri','Sat','Sun']); setHabitModal(true); }
+  async function saveHabit() {
+    if (!habitName.trim()) { Alert.alert('Habit name required','Enter a name for this habit.'); return; }
+    if (!habitDays.length) { Alert.alert('Choose days','Select at least one day to follow this habit.'); return; }
+    const db=await dbPromise;
+    await db.runAsync('INSERT INTO habits (id,name,days,created_at) VALUES (?,?,?,?)',makeId(),habitName.trim(),JSON.stringify(WEEKDAYS.filter(d=>habitDays.includes(d))),new Date().toISOString());
+    setHabitModal(false); await refreshHabits();
+  }
+  function openCompletion(h:Habit,date:string) {
+    const existing=habitLogs.find(x=>x.habit_id===h.id&&x.completed_date===date);
+    setCompletionHabit(h); setCompletionDate(date); setCompletionFeedback(existing?.feedback||''); setCompletionModal(true);
+  }
+  async function saveCompletion() {
+    if (!completionHabit) return;
+    const db=await dbPromise;
+    await db.runAsync('INSERT OR REPLACE INTO habit_logs (id,habit_id,completed_date,feedback) VALUES (?,?,?,?)',makeId(),completionHabit.id,completionDate,completionFeedback.trim()||null);
+    setCompletionModal(false); await refreshHabits();
+  }
+  async function removeCompletion(habitId:string,date:string) {
+    const db=await dbPromise; await db.runAsync('DELETE FROM habit_logs WHERE habit_id=? AND completed_date=?',habitId,date); await refreshHabits();
+  }
+  async function deleteHabit(h:Habit) {
+    Alert.alert('Delete habit?',`Delete “${h.name}” and its completion history?`,[{text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:async()=>{const db=await dbPromise;await db.runAsync('DELETE FROM habit_logs WHERE habit_id=?',h.id);await db.runAsync('DELETE FROM habits WHERE id=?',h.id);await refreshHabits();}}]);
+  }
 
   function newNote() {
     setEditing(null); setTitle(''); setBody(''); setFolder(folderFilter==='All'?'Personal':folderFilter);
@@ -330,6 +389,25 @@ function AppInner() {
       <FlatList data={visibleNotes} keyExtractor={n=>n.id} renderItem={({item})=><NoteCard item={item}/>} contentContainerStyle={{paddingHorizontal:20,paddingBottom:110,gap:12}} ListEmptyComponent={<Text style={s.empty}>No sheets found.</Text>}/>
       <Pressable onPress={newNote} style={s.fab}><Text style={s.fabText}>＋</Text></Pressable>
     </>}
+    {tab==='Habits'&&<>
+      <Header title="Build your rhythm." sub="Choose habits, follow your days and track each win"/>
+      <ScrollView contentContainerStyle={{paddingHorizontal:20,paddingBottom:110,gap:14}}>
+        <View style={s.hero}><Text style={s.heroEyebrow}>YOUR ROUTINE</Text><Text style={s.heroTitle}>Small steps. Daily progress.</Text><Text style={s.heroText}>{habits.length} habits · {habitLogs.filter(x=>x.completed_date===dayKey(new Date())).length} completed today</Text></View>
+        <Pressable style={s.primaryButton} onPress={openNewHabit}><Text style={s.primaryText}>＋ Add a habit</Text></Pressable>
+        {habits.length===0?<View style={s.emptyPanel}><Text style={s.cardTitle}>Start with one habit</Text><Text style={s.cardBody}>Add a habit such as reading, walking, drinking water or studying. You can create as many as you need.</Text></View>:habits.map(h=>{
+          const days=JSON.parse(h.days) as string[];
+          const completed=habitLogs.filter(x=>x.habit_id===h.id);
+          const count=completed.length;
+          return <View key={h.id} style={s.settingsCard}>
+            <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><View style={{flex:1}}><Text style={s.cardTitle}>{h.name}</Text><Text style={s.cardBody}>Follow: {days.join(' · ')}</Text></View><Pressable onPress={()=>deleteHabit(h)} hitSlop={10}><Text style={{color:'#D04444',fontSize:18}}>⋯</Text></Pressable></View>
+            <Text style={[s.section,{marginTop:16,marginBottom:10}]}>SELECT COMPLETED DAYS</Text>
+            <View style={{flexDirection:'row',justifyContent:'space-between'}}>{Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const date=dayKey(d);const label=WEEKDAYS[d.getDay()];const done=completed.some(x=>x.completed_date===date);const scheduled=days.includes(label);return <Pressable key={date} disabled={!scheduled} onPress={()=>done?removeCompletion(h.id,date):openCompletion(h,date)} style={{alignItems:'center',gap:6,opacity:scheduled?1:0.35}}><Text style={{fontSize:10,color:MUTED}}>{label}</Text><View style={{width:34,height:34,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:done?BLUE:'#F1F4F9',borderWidth:1,borderColor:done?BLUE:'#E2E8F0'}}><Text style={{color:done?'#FFFFFF':MUTED,fontWeight:'900'}}>{done?'✓':d.getDate()}</Text></View></Pressable>;})}</View>
+            <Text style={s.smallPrint}>{count} completed day{count===1?'':'s'} recorded · Tap a scheduled day to mark it complete or add feedback</Text>
+            {completed.filter(x=>x.feedback).slice(0,2).map(x=><View key={x.id} style={{marginTop:8,padding:10,backgroundColor:'#F4F7FC',borderRadius:10}}><Text style={{fontSize:10,color:MUTED}}>{x.completed_date} · Feedback</Text><Text style={{fontSize:12,color:INK,marginTop:3}}>{x.feedback}</Text></View>)}
+          </View>;
+        })}
+      </ScrollView>
+    </>}
     {tab==='Schedule'&&<>
       <Header title="Make time." sub="Reminders linked to your sheets"/>
       <FlatList data={notes.filter(n=>!n.archived&&n.reminder_at)} keyExtractor={n=>n.id} contentContainerStyle={{padding:20,paddingBottom:110,gap:12}} renderItem={({item})=><Pressable onPress={()=>editNote(item)} style={s.scheduleCard}><Text style={s.scheduleDate}>◷  {item.reminder_at}</Text><Text style={s.cardTitle}>{item.title}</Text><Text style={s.cardBody} numberOfLines={2}>{item.body}</Text></Pressable>} ListEmptyComponent={<View style={s.emptyPanel}><Text style={s.cardTitle}>Nothing scheduled yet</Text><Text style={s.cardBody}>Add a reminder to any sheet and Trackii can notify you at the right time.</Text><Pressable style={s.primaryButton} onPress={newNote}><Text style={s.primaryText}>＋ Create a reminder</Text></Pressable></View>}/>
@@ -355,9 +433,15 @@ function AppInner() {
       </ScrollView>
     </>}
     <View style={s.tabBar}>
-      {(['Home','Sheets','Schedule','AI','Settings'] as Tab[]).map((t,i)=><Pressable key={t} onPress={()=>setTab(t)} style={s.tab}><Text style={[s.tabIcon,{color:tab===t?BLUE:MUTED}]}>{['⌂','▤','◷','✦','⚙'][i]}</Text><Text style={[s.tabText,{color:tab===t?BLUE:MUTED,fontWeight:tab===t?'800':'500'}]}>{t}</Text></Pressable>)}
+      {(['Home','Sheets','Habits','Schedule','AI','Settings'] as Tab[]).map((t,i)=><Pressable key={t} onPress={()=>setTab(t)} style={s.tab}><Text style={[s.tabIcon,{color:tab===t?BLUE:MUTED}]}>{['⌂','▤','✓','◷','✦','⚙'][i]}</Text><Text style={[s.tabText,{color:tab===t?BLUE:MUTED,fontWeight:tab===t?'800':'500'}]}>{t}</Text></Pressable>)}
     </View>
 
+    <Modal visible={habitModal} animationType="slide" onRequestClose={()=>setHabitModal(false)}>
+      <SafeAreaView style={s.modalSafe}><View style={s.editorHeader}><Pressable onPress={()=>setHabitModal(false)}><Text style={s.cancel}>Cancel</Text></Pressable><Text style={s.editorTitle}>New habit</Text><Pressable onPress={saveHabit}><Text style={s.save}>Save</Text></Pressable></View><ScrollView contentContainerStyle={{padding:22}}><Text style={s.section}>HABIT NAME</Text><TextInput value={habitName} onChangeText={setHabitName} placeholder="e.g. Read for 20 minutes" style={s.field}/><Text style={[s.section,{marginTop:24}]}>FOLLOW THESE DAYS</Text><Text style={s.smallPrint}>Select every day you want this habit to appear in your routine.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:14}}>{WEEKDAYS.map(d=>{const selected=habitDays.includes(d);return <Pressable key={d} onPress={()=>setHabitDays(old=>selected?old.filter(x=>x!==d):WEEKDAYS.filter(x=>x===d||old.includes(x)))} style={[s.filter,{backgroundColor:selected?BLUE:'#F2F5FA',paddingHorizontal:16,paddingVertical:13}]}><Text style={{color:selected?'#FFFFFF':MUTED,fontWeight:'800'}}>{d}</Text></Pressable>;})}</View></ScrollView></SafeAreaView>
+    </Modal>
+    <Modal visible={completionModal} animationType="slide" transparent onRequestClose={()=>setCompletionModal(false)}>
+      <View style={{flex:1,backgroundColor:'rgba(15,23,42,0.35)',justifyContent:'flex-end'}}><View style={{backgroundColor:'#FFFFFF',borderTopLeftRadius:24,borderTopRightRadius:24,padding:22,paddingBottom:34}}><View style={s.editorHeader}><Text style={s.editorTitle}>Mark completed</Text><Pressable onPress={()=>setCompletionModal(false)}><Text style={s.cancel}>Close</Text></Pressable></View><Text style={[s.cardTitle,{marginTop:14}]}>{completionHabit?.name}</Text><Text style={s.cardBody}>{completionDate}</Text><Text style={[s.section,{marginTop:20}]}>FEEDBACK (OPTIONAL)</Text><TextInput value={completionFeedback} onChangeText={setCompletionFeedback} placeholder="How did it go? Add a note if you like..." multiline style={[s.aiInput,{minHeight:90}]}/><Pressable style={s.primaryButton} onPress={saveCompletion}><Text style={s.primaryText}>Save completed day</Text></Pressable></View></View>
+    </Modal>
     <Modal visible={editorOpen} animationType="slide" onRequestClose={()=>setEditorOpen(false)}>
       <SafeAreaView style={s.modalSafe}><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}>
         <View style={s.editorHeader}><Pressable onPress={()=>setEditorOpen(false)}><Text style={s.cancel}>Cancel</Text></Pressable><Text style={s.editorTitle}>{editing?'Edit sheet':'New sheet'}</Text><Pressable onPress={saveNote}><Text style={s.save}>Save</Text></Pressable></View>
