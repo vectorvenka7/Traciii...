@@ -464,7 +464,7 @@ function AppInner() {
       <ScrollView contentContainerStyle={{paddingHorizontal:20,paddingBottom:110,gap:14}}>
         <View style={[s.hero,{backgroundColor:darkMode?'#203451':'#E8F0FF'}]}><Text style={s.heroEyebrow}>YOUR ROUTINE</Text><Text style={[s.heroTitle,{color:darkMode?'#F3F6FC':INK}]}>Small steps. Daily progress.</Text><Text style={s.heroText}>{habits.length} habits · {habitLogs.filter(x=>x.completed_date===dayKey(new Date())).length} completed today</Text></View>
         <Pressable style={s.primaryButton} onPress={openNewHabit}><Text style={s.primaryText}>＋ Add a habit</Text></Pressable>
-        {habits.length===0?<View style={[s.emptyPanel,{backgroundColor:theme.surface,borderColor:theme.border}]}<Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>Start with one habit</Text><Text style={[s.cardBody,{color:darkMode?'#A7B4C8':MUTED}]}>Add a habit such as reading, walking, drinking water or studying. You can create as many as you need.</Text></View>:habits.map(h=>{
+        {habits.length===0?<View style={[s.emptyPanel,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>Start with one habit</Text><Text style={[s.cardBody,{color:darkMode?'#A7B4C8':MUTED}]}>Add a habit such as reading, walking, drinking water or studying. You can create as many as you need.</Text></View>:habits.map(h=>{
           const days=JSON.parse(h.days) as string[];
           const completed=habitLogs.filter(x=>x.habit_id===h.id);
           const count=completed.length;
