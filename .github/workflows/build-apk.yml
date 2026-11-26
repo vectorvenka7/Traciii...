@@ -3,6 +3,12 @@ name: Build Trackii Android APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'App.tsx'
+      - 'package.json'
+      - 'app.json'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
