@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "Trackii",
-    "slug": "trackii",
+    "name": "Haby",
+    "slug": "haby",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "scheme": "trackii",
+    "scheme": "haby",
     "splash": {
       "backgroundColor": "#F4F7FC"
     },
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Trackii uses Face ID to protect your private notes."
+        "NSFaceIDUsageDescription": "Haby uses Face ID to protect your private notes."
       }
     },
     "android": {
@@ -29,14 +29,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Trackii needs photo library access so you can attach images and videos to your sheets.",
-          "cameraPermission": "Trackii needs camera access so you can capture images for your sheets."
+          "photosPermission": "Haby needs photo library access so you can attach images and videos to your sheets.",
+          "cameraPermission": false
         }
       ],
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow Trackii to use Face ID to protect your notes."
+          "faceIDPermission": "Allow Haby to use Face ID to protect your notes."
         }
       ],
       "expo-secure-store",
@@ -48,8 +48,16 @@
       ],
       [
         "expo-sqlite",
+        {}
+      ],
+      [
+        "expo-build-properties",
         {
-          "enableFTS": true
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableProguardInReleaseBuilds": true
+          }
         }
       ]
     ]
