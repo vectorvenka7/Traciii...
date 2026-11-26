@@ -160,12 +160,12 @@ function AppInner() {
       if (!hasHardware || !enrolled) {
         Alert.alert(
           'Biometrics not configured',
-          'Set up a fingerprint or face unlock in your phone settings. Trackii will let you continue for this session, but app-level biometric protection is not active.'
+          'Set up a fingerprint or face unlock in your phone settings. Haby will let you continue for this session, but app-level biometric protection is not active.'
         );
         setUnlocked(true);
       } else {
         const result = await LocalAuthentication.authenticateAsync({
-          promptMessage:'Unlock Trackii',
+          promptMessage:'Unlock Haby',
           cancelLabel:'Cancel',
           fallbackLabel:'Use device passcode',
           disableDeviceFallback:false
@@ -173,7 +173,7 @@ function AppInner() {
         if (result.success) setUnlocked(true);
       }
     } catch {
-      Alert.alert('Unlock unavailable','Trackii could not open the biometric prompt.');
+      Alert.alert('Unlock unavailable','Haby could not open the biometric prompt.');
     } finally { setAuthBusy(false); }
   },[]);
 
@@ -275,7 +275,7 @@ function AppInner() {
     if (reminder.trim()) {
       if (validDate(reminder)) {
         await Notifications.scheduleNotificationAsync({
-          content:{title:title.trim()||'Trackii reminder',body:'Your reminder is due.'},
+          content:{title:title.trim()||'Haby reminder',body:'Your reminder is due.'},
           trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date:new Date(reminder)}
         }).catch(()=>Alert.alert('Reminder saved','The reminder was saved, but the notification could not be scheduled.'));
       } else {
@@ -334,7 +334,7 @@ function AppInner() {
         body:JSON.stringify({
           model:model.trim(),
           messages:[
-            {role:'system',content:'You are Trackii, a concise personal notes assistant. Help organise ideas, summarise text, create checklists and improve writing. Do not claim to save or send anything.'},
+            {role:'system',content:'You are Haby, a concise personal notes assistant. Help organise ideas, summarise text, create checklists and improve writing. Do not claim to save or send anything.'},
             {role:'user',content:aiPrompt.trim()}
           ],
           temperature:0.5
@@ -354,15 +354,15 @@ function AppInner() {
     try {
       const db=await dbPromise;
       const data=await db.getAllAsync<Note>('SELECT * FROM notes');
-      const content=JSON.stringify({app:'Trackii',version:1,exportedAt:new Date().toISOString(),notes:data},null,2);
+      const content=JSON.stringify({app:'Haby',version:1,exportedAt:new Date().toISOString(),notes:data},null,2);
       const path=`${FileSystem.documentDirectory}trackii-backup-${Date.now()}.json`;
       await FileSystem.writeAsStringAsync(path,content);
-      Alert.alert('Backup created',`Backup file saved inside Trackii app storage:\n${path}`);
-    } catch { Alert.alert('Backup failed','Trackii could not create the backup file.'); }
+      Alert.alert('Backup created',`Backup file saved inside Haby app storage:\n${path}`);
+    } catch { Alert.alert('Backup failed','Haby could not create the backup file.'); }
   }
 
   const Header=({title:heading,sub}:{title:string;sub:string})=><View style={[s.header,{backgroundColor:darkMode?'#101827':'transparent'}]}>
-    <View style={{flex:1}}><Text style={s.brand}>TRACKII</Text><Text style={[s.heading,{color:darkMode?'#F3F6FC':INK}]}>{heading}</Text><Text style={[s.sub,{color:darkMode?'#A7B4C8':MUTED}]}>{sub}</Text></View>
+    <View style={{flex:1}}><Text style={s.brand}>HABY</Text><Text style={[s.heading,{color:darkMode?'#F3F6FC':INK}]}>{heading}</Text><Text style={[s.sub,{color:darkMode?'#A7B4C8':MUTED}]}>{sub}</Text></View>
     <View style={s.avatar}><Text style={s.avatarText}>T</Text></View>
   </View>;
 
@@ -379,7 +379,7 @@ function AppInner() {
   }
 
   if (!ready) return <SafeAreaView style={s.safe}><ActivityIndicator color={BLUE} style={{marginTop:80}}/><Text style={s.loading}>Preparing your private notes...</Text></SafeAreaView>;
-  if (!unlocked) return <SafeAreaView style={s.lockScreen}><StatusBar style="dark"/><View style={s.lockLogo}><Text style={s.lockLogoText}>T</Text></View><Text style={s.lockTitle}>Your space, protected.</Text><Text style={s.lockSub}>Unlock Trackii to access your personal sheets.</Text><Pressable style={s.primaryButton} onPress={authenticate} disabled={authBusy}><Text style={s.primaryText}>{authBusy?'Waiting for authentication...':'Unlock with biometrics'}</Text></Pressable><Text style={s.lockFoot}>Your notes are stored locally on this device.</Text></SafeAreaView>;
+  if (!unlocked) return <SafeAreaView style={s.lockScreen}><StatusBar style="dark"/><View style={s.lockLogo}><Text style={s.lockLogoText}>T</Text></View><Text style={s.lockTitle}>Your space, protected.</Text><Text style={s.lockSub}>Unlock Haby to access your personal sheets.</Text><Pressable style={s.primaryButton} onPress={authenticate} disabled={authBusy}><Text style={s.primaryText}>{authBusy?'Waiting for authentication...':'Unlock with biometrics'}</Text></Pressable><Text style={s.lockFoot}>Your notes are stored locally on this device.</Text></SafeAreaView>;
 
   const theme = darkMode ? {bg:'#101827',surface:'#1B2738',surface2:'#243247',text:'#F3F6FC',muted:'#A7B4C8',border:'#34445B',soft:'#202F45',field:'#172235'} : {bg:BG,surface:'#FFFFFF',surface2:'#F6F8FC',text:INK,muted:MUTED,border:'#E8EDF5',soft:'#E8F0FF',field:'#F6F8FC'};
 
@@ -389,9 +389,9 @@ function AppInner() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:112}}>
         <View style={[s.header,{paddingTop:18}]}>
           <View style={{flex:1}}>
-            <Text style={[s.brand,{color:darkMode?'#B9A7FF':'#6D63C8'}]}>TRACKII · PERSONAL SPACE</Text>
+            <Text style={[s.brand,{color:darkMode?'#B9A7FF':'#6D63C8'}]}>HABY · PERSONAL SPACE</Text>
             <Text style={[s.heading,{fontSize:25,color:theme.text}]}>Your day, in focus.</Text>
-            <Text style={[s.sub,{color:theme.muted}]}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})} · Make room for what matters</Text>
+            <Text style={[s.sub,{color:theme.muted}]}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})} · Make room for what matters</Text><Text style={{fontSize:9,color:theme.muted,marginTop:4}}>made with love by VK &amp; His Companion &quot;AI&quot;</Text>
           </View>
           <Pressable onPress={()=>setTab('Sheets')} style={{width:46,height:46,borderRadius:23,backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,alignItems:'center',justifyContent:'center'}}>
             <Text style={{fontSize:22,color:theme.text}}>⌕</Text>
@@ -480,27 +480,27 @@ function AppInner() {
     </>}
     {tab==='Schedule'&&<>
       <Header title="Make time." sub="Reminders linked to your sheets"/>
-      <FlatList data={notes.filter(n=>!n.archived&&n.reminder_at)} keyExtractor={n=>n.id} contentContainerStyle={{padding:20,paddingBottom:110,gap:12}} renderItem={({item})=><Pressable onPress={()=>editNote(item)} style={[s.scheduleCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.scheduleDate}>◷  {item.reminder_at}</Text><Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>{item.title}</Text><Text style={s.cardBody} numberOfLines={2}>{item.body}</Text></Pressable>} ListEmptyComponent={<View style={[s.emptyPanel,{backgroundColor:theme.surface,borderColor:theme.border}]}<Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>Nothing scheduled yet</Text><Text style={[s.cardBody,{color:darkMode?'#A7B4C8':MUTED}]}>Add a reminder to any sheet and Trackii can notify you at the right time.</Text><Pressable style={s.primaryButton} onPress={newNote}><Text style={s.primaryText}>＋ Create a reminder</Text></Pressable></View>}/>
+      <FlatList data={notes.filter(n=>!n.archived&&n.reminder_at)} keyExtractor={n=>n.id} contentContainerStyle={{padding:20,paddingBottom:110,gap:12}} renderItem={({item})=><Pressable onPress={()=>editNote(item)} style={[s.scheduleCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.scheduleDate}>◷  {item.reminder_at}</Text><Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>{item.title}</Text><Text style={s.cardBody} numberOfLines={2}>{item.body}</Text></Pressable>} ListEmptyComponent={<View style={[s.emptyPanel,{backgroundColor:theme.surface,borderColor:theme.border}]}<Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>Nothing scheduled yet</Text><Text style={[s.cardBody,{color:darkMode?'#A7B4C8':MUTED}]}>Add a reminder to any sheet and Haby can notify you at the right time.</Text><Pressable style={s.primaryButton} onPress={newNote}><Text style={s.primaryText}>＋ Create a reminder</Text></Pressable></View>}/>
     </>}
     {tab==='AI'&&<>
       <Header title="A little clarity." sub="Your online writing companion"/>
       <ScrollView contentContainerStyle={{padding:20,paddingBottom:110}}>
-        <View style={s.aiBadge}><Text style={s.aiBadgeText}>✦  TRACKII AI</Text></View>
+        <View style={s.aiBadge}><Text style={s.aiBadgeText}>✦  HABY AI</Text></View>
         <View style={[s.aiCard,{backgroundColor:theme.surface,borderColor:theme.border}]}<Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>What are you thinking about?</Text><Text style={[s.cardBody,{color:darkMode?'#A7B4C8':MUTED}]}>Summarise notes, organise ideas, create checklists or improve a draft.</Text>
           <TextInput multiline value={aiPrompt} onChangeText={setAiPrompt} placeholder="Paste a note or write a request..." style={s.aiInput}/>
-          <Pressable style={s.primaryButton} onPress={askAI} disabled={aiBusy}><Text style={s.primaryText}>{aiBusy?'Thinking...':'Ask Trackii AI  →'}</Text></Pressable>
+          <Pressable style={s.primaryButton} onPress={askAI} disabled={aiBusy}><Text style={s.primaryText}>{aiBusy?'Thinking...':'Ask Haby AI  →'}</Text></Pressable>
         </View>
         {!!aiReply&&<View style={[s.replyCard,{backgroundColor:darkMode?'#203451':'#EAF2FF'}]}><Text style={s.section}>AI RESPONSE</Text><Text selectable style={s.replyText}>{aiReply}</Text></View>}
         <Text style={s.smallPrint}>Online AI sends the text you submit to your selected AI provider. Do not submit passwords, financial secrets or other sensitive information.</Text>
       </ScrollView>
     </>}
     {tab==='Settings'&&<>
-      <Header title="Your Trackii." sub="Privacy, preferences and AI connection"/>
+      <Header title="Your Haby." sub="Privacy, preferences and AI connection"/>
       <ScrollView contentContainerStyle={{padding:20,paddingBottom:110,gap:14}}>
-        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={[s.section,{color:theme.muted}]}>APPEARANCE</Text><View style={s.settingRow}><View style={{flex:1}}><Text style={[s.settingLabel,{color:theme.text}]}>Dark mode</Text><Text style={{fontSize:10,color:theme.muted,marginTop:4}}>Use a darker interface across Trackii</Text></View><Pressable onPress={toggleTheme} style={{backgroundColor:darkMode?BLUE:'#E6ECF5',borderRadius:20,paddingHorizontal:14,paddingVertical:8}}><Text style={{fontSize:11,fontWeight:'900',color:darkMode?'#FFFFFF':'#52627A'}}>{darkMode?'ON':'OFF'}</Text></Pressable></View><View style={{flexDirection:'row',gap:8,marginTop:12}}><Pressable onPress={()=>{setDarkMode(false);SecureStore.setItemAsync('trackii.theme','light').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:!darkMode?BLUE:theme.surface2,alignItems:'center'}}><Text style={{color:!darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☀ Light</Text></Pressable><Pressable onPress={()=>{setDarkMode(true);SecureStore.setItemAsync('trackii.theme','dark').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:darkMode?BLUE:theme.surface2,alignItems:'center'}}><Text style={{color:darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☾ Dark</Text></Pressable></View></View>
+        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={[s.section,{color:theme.muted}]}>APPEARANCE</Text><View style={s.settingRow}><View style={{flex:1}}><Text style={[s.settingLabel,{color:theme.text}]}>Dark mode</Text><Text style={{fontSize:10,color:theme.muted,marginTop:4}}>Use a darker interface across Haby</Text></View><Pressable onPress={toggleTheme} style={{backgroundColor:darkMode?BLUE:'#E6ECF5',borderRadius:20,paddingHorizontal:14,paddingVertical:8}}><Text style={{fontSize:11,fontWeight:'900',color:darkMode?'#FFFFFF':'#52627A'}}>{darkMode?'ON':'OFF'}</Text></Pressable></View><View style={{flexDirection:'row',gap:8,marginTop:12}}><Pressable onPress={()=>{setDarkMode(false);SecureStore.setItemAsync('trackii.theme','light').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:!darkMode?BLUE:theme.surface2,alignItems:'center'}}><Text style={{color:!darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☀ Light</Text></Pressable><Pressable onPress={()=>{setDarkMode(true);SecureStore.setItemAsync('trackii.theme','dark').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:darkMode?BLUE:theme.surface2,alignItems:'center'}}><Text style={{color:darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☾ Dark</Text></Pressable></View></View>
         <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.section}>PRIVACY & STORAGE</Text><View style={s.settingRow}><Text style={s.settingLabel}>Storage</Text><Text style={s.settingValue}>Local SQLite</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>App lock</Text><Text style={s.settingValue}>Biometric</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>Sheets</Text><Text style={s.settingValue}>{notes.length}</Text></View><Pressable style={s.outlineButton} onPress={exportBackup}><Text style={s.outlineText}>Export notes backup (JSON)</Text></Pressable></View>
         <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}<Text style={s.section}>ONLINE AI CONNECTION</Text><Text style={s.fieldLabel}>API endpoint</Text><TextInput value={endpoint} onChangeText={setEndpoint} autoCapitalize="none" style={s.field} placeholder="https://api.openai.com/v1/chat/completions"/><Text style={s.fieldLabel}>Model</Text><TextInput value={model} onChangeText={setModel} autoCapitalize="none" style={s.field} placeholder="gpt-4o-mini"/><Text style={s.fieldLabel}>API key</Text><TextInput value={apiKey} onChangeText={setApiKey} secureTextEntry autoCapitalize="none" style={s.field} placeholder="Paste your provider API key"/><Pressable style={s.primaryButton} onPress={saveAISettings}><Text style={s.primaryText}>Save AI connection</Text></Pressable><Text style={s.smallPrint}>The API key is stored using the device secure storage. For a personal build this is convenient, but a key embedded in a mobile app is not as secure as a private server proxy. Use a restricted key and set provider spending limits.</Text></View>
-        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}<Text style={s.section}>ABOUT</Text><Text style={s.settingValue}>Trackii · Version 1.0.0</Text><Text style={s.smallPrint}>Local-first personal notes. No account or cloud sync is configured.</Text></View>
+        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}<Text style={s.section}>ABOUT</Text><Text style={s.settingValue}>Haby · Version 1.0.0</Text><Text style={s.smallPrint}>Local-first personal notes. No account or cloud sync is configured.</Text></View>
       </ScrollView>
     </>}
     <View style={[s.tabBar,{backgroundColor:theme.surface,borderColor:theme.border}]}>
