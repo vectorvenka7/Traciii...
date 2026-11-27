@@ -122,6 +122,8 @@ function AppInner() {
   const [completionDate,setCompletionDate] = useState(dayKey(new Date()));
   const [completionFeedback,setCompletionFeedback] = useState('');
   const [completionModal,setCompletionModal] = useState(false);
+  const [folderModal,setFolderModal] = useState(false);
+  const [folderName,setFolderName] = useState('');
 
   const loadData = useCallback(async () => {
     const db = await initialiseDatabase();
@@ -247,6 +249,7 @@ function AppInner() {
 
   async function saveNote() {
     if (!title.trim() && !body.trim()) { Alert.alert('Empty sheet','Add a title or some text before saving.'); return; }
+    if (reminder.trim() && !validDate(reminder)) { Alert.alert('Check reminder date','Use a future date/time like 2026-12-01T09:30.'); return; }
     const db = await dbPromise;
     const now = new Date().toISOString();
     const id = editing?.id || makeId();
@@ -264,8 +267,6 @@ function AppInner() {
           content:{title:title.trim()||'Haby reminder',body:'Your reminder is due.'},
           trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date:new Date(reminder)}
         }).catch(()=>Alert.alert('Reminder saved','The reminder was saved, but the notification could not be scheduled.'));
-      } else {
-        Alert.alert('Check reminder date','Use a future date/time like 2026-12-01T09:30.');
       }
     }
     setEditorOpen(false); await refresh();
@@ -284,18 +285,21 @@ function AppInner() {
     await db.runAsync('UPDATE notes SET pinned=?,updated_at=? WHERE id=?',n.pinned?0:1,new Date().toISOString(),n.id);
     await refresh();
   }
-  async function addFolder() {
-    Alert.prompt?.('New folder','Enter a folder name',async (name)=>{
-      const clean=(name||'').trim();
-      if (!clean) return;
-      try {
-        const db=await dbPromise;
-        await db.runAsync('INSERT INTO folders (id,name,created_at) VALUES (?,?,?)',makeId(),clean,new Date().toISOString());
-        await refresh();
-      } catch { Alert.alert('Folder exists','A folder with that name already exists.'); }
-    });
-    if (Platform.OS==='android') {
-      Alert.alert('Create folder','Folder creation is currently available through the folder manager on iOS. On Android, use the default Personal and Work folders in this starter.');
+  function addFolder() {
+    setFolderName('');
+    setFolderModal(true);
+  }
+
+  async function saveFolder() {
+    const clean=folderName.trim();
+    if (!clean) { Alert.alert('Folder name required','Enter a name for your folder.'); return; }
+    try {
+      const db=await dbPromise;
+      await db.runAsync('INSERT INTO folders (id,name,created_at) VALUES (?,?,?)',makeId(),clean,new Date().toISOString());
+      setFolderModal(false);
+      await refresh();
+    } catch {
+      Alert.alert('Folder already exists','Choose a different folder name.');
     }
   }
 
@@ -438,6 +442,19 @@ function AppInner() {
     </View>
 
 
+    <Modal visible={folderModal} animationType="fade" transparent onRequestClose={()=>setFolderModal(false)}>
+      <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.38)',justifyContent:'center',padding:24}}>
+        <View style={{backgroundColor:darkMode?'#201B1B':'#FFFFFF',borderRadius:22,padding:20}}>
+          <Text style={{fontSize:18,fontWeight:'900',color:darkMode?'#F7F5F5':'#020202'}}>New folder</Text>
+          <Text style={{fontSize:12,color:darkMode?'#B7AFB0':'#777174',marginTop:6,marginBottom:14}}>Organise your sheets into a separate folder.</Text>
+          <TextInput value={folderName} onChangeText={setFolderName} placeholder="e.g. Personal projects" placeholderTextColor="#999" autoFocus returnKeyType="done" onSubmitEditing={saveFolder} style={[s.field,{color:darkMode?'#FFFFFF':'#020202'}]}/>
+          <View style={{flexDirection:'row',justifyContent:'flex-end',gap:10,marginTop:18}}>
+            <Pressable onPress={()=>setFolderModal(false)} style={{paddingVertical:11,paddingHorizontal:16}}><Text style={{fontWeight:'800',color:darkMode?'#DDD':'#666'}}>Cancel</Text></Pressable>
+            <Pressable onPress={saveFolder} style={{backgroundColor:'#EB1B09',borderRadius:12,paddingVertical:11,paddingHorizontal:18}}><Text style={{fontWeight:'900',color:'#FFFFFF'}}>Create</Text></Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
     <Modal visible={habitModal} animationType="slide" onRequestClose={()=>setHabitModal(false)}>
       <SafeAreaView style={s.modalSafe}><View style={s.editorHeader}><Pressable onPress={()=>setHabitModal(false)}><Text style={s.cancel}>Cancel</Text></Pressable><Text style={s.editorTitle}>New habit</Text><Pressable onPress={saveHabit}><Text style={s.save}>Save</Text></Pressable></View><ScrollView contentContainerStyle={{padding:22}}><Text style={s.section}>HABIT NAME</Text><TextInput value={habitName} onChangeText={setHabitName} placeholder="e.g. Read for 20 minutes" style={s.field}/><Text style={[s.section,{marginTop:24}]}>FOLLOW THESE DAYS</Text><Text style={s.smallPrint}>Select every day you want this habit to appear in your routine.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:14}}>{WEEKDAYS.map(d=>{const selected=habitDays.includes(d);return <Pressable key={d} onPress={()=>setHabitDays(old=>selected?old.filter(x=>x!==d):WEEKDAYS.filter(x=>x===d||old.includes(x)))} style={[s.filter,{backgroundColor:selected?BLUE:'#F2F5FA',paddingHorizontal:16,paddingVertical:13}]}><Text style={{color:selected?'#FFFFFF':MUTED,fontWeight:'800'}}>{d}</Text></Pressable>;})}</View></ScrollView></SafeAreaView>
     </Modal>
