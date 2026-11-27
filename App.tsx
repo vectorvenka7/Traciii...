@@ -18,7 +18,7 @@ const MUTED = '#71809A';
 const BG = '#F4F7FC';
 const PALETTE = ['#FFFFFF','#EAF2FF','#E9F8F4','#FFF4DF','#FCEEF3','#F0EDFF'];
 const DB_NAME = 'trackii.db';
-type Tab = 'Home'|'Sheets'|'Habits'|'Schedule'|'AI'|'Settings';
+type Tab = 'Home'|'Sheets'|'Calendar'|'Analytics'|'Profile';
 type Habit = {id:string; name:string; days:string; created_at:string};
 type HabitLog = {id:string; habit_id:string; completed_date:string; feedback:string|null};
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -120,6 +120,7 @@ function AppInner() {
   const [keyLoaded,setKeyLoaded] = useState(false);
   const [darkMode,setDarkMode] = useState(false);
   const [homeSelectedDate,setHomeSelectedDate] = useState(dayKey(new Date()));
+  const [calendarMonth,setCalendarMonth] = useState(new Date(new Date().getFullYear(),new Date().getMonth(),1));
   const [habits,setHabits] = useState<Habit[]>([]);
   const [habitLogs,setHabitLogs] = useState<HabitLog[]>([]);
   const [habitModal,setHabitModal] = useState(false);
@@ -386,69 +387,42 @@ function AppInner() {
   return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}>
     <StatusBar style={darkMode?'light':'dark'}/>
     {tab==='Home'&&<>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:112}}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:118}}>
         <View style={[s.header,{paddingTop:18}]}>
           <View style={{flex:1}}>
-            <Text style={[s.brand,{color:darkMode?'#B9A7FF':'#6D63C8'}]}>HABY · PERSONAL SPACE</Text>
-            <Text style={[s.heading,{fontSize:25,color:theme.text}]}>Your day, in focus.</Text>
-            <Text style={[s.sub,{color:theme.muted}]}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})} · Make room for what matters</Text><Text style={{fontSize:9,color:theme.muted,marginTop:4}}>made with love by VK &amp; His Companion &quot;AI&quot;</Text>
+            <Text style={[s.brand,{color:darkMode?'#FF9A83':'#F07862'}]}>HABY · YOUR HABIT SPACE</Text>
+            <Text style={[s.heading,{fontSize:25,color:theme.text}]}>Today's habits</Text>
+            <Text style={[s.sub,{color:theme.muted}]}>{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})} · One day at a time</Text>
           </View>
-          <Pressable onPress={()=>setTab('Sheets')} style={{width:46,height:46,borderRadius:23,backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,alignItems:'center',justifyContent:'center'}}>
-            <Text style={{fontSize:22,color:theme.text}}>⌕</Text>
-          </Pressable>
+          <Pressable onPress={()=>setTab('Profile')} style={{width:42,height:42,borderRadius:21,backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:19,color:theme.text}}>☻</Text></Pressable>
         </View>
-        <View style={{marginHorizontal:20,marginTop:10,marginBottom:18,padding:20,minHeight:166,borderRadius:24,backgroundColor:darkMode?'#4B3C83':'#B9A7FF',overflow:'hidden',justifyContent:'space-between'}}>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start'}}>
-            <View style={{flex:1,paddingRight:8}}>
-              <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.5,color:darkMode?'#E7DEFF':'#43347A'}}>TODAY'S RESET</Text>
-              <Text style={{fontSize:27,lineHeight:31,fontWeight:'900',letterSpacing:-0.8,color:darkMode?'#FFFFFF':'#17142B',marginTop:12}}>Small steps.{'\n'}Clear mind.</Text>
-              <Text style={{fontSize:11,color:darkMode?'#E9E3FF':'#34295D',marginTop:9}}>Capture a thought. Complete one thing.</Text>
+        <View style={{marginHorizontal:20,marginTop:8,backgroundColor:darkMode?'#3B3030':'#FFF0E6',borderRadius:22,padding:18}}>
+          <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:darkMode?'#FFC1A9':'#A76C57'}}>DAILY PROGRESS</Text>
+          <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:8}}>
+            <View style={{flex:1}}>
+              <Text style={{fontSize:24,fontWeight:'900',color:theme.text}}>{habitLogs.filter(x=>x.completed_date===dayKey(new Date())).length}/{habits.filter(h=>JSON.parse(h.days).includes(WEEKDAYS[new Date().getDay()])).length} completed</Text>
+              <Text style={{fontSize:11,color:theme.muted,marginTop:7}}>🔥 Best streak: {Math.max(0,...habits.map(h=>habitLogs.filter(x=>x.habit_id===h.id).length))} days</Text>
             </View>
-            <View style={{width:94,height:94,borderRadius:32,backgroundColor:darkMode?'#7966B5':'#F5A94F',alignItems:'center',justifyContent:'center',transform:[{rotate:'-8deg'}]}}>
-              <Text style={{fontSize:48,color:'#FFFFFF'}}>✦</Text>
+            <View style={{width:82,height:82,borderRadius:41,borderWidth:7,borderColor:darkMode?'#59483F':'#F3DCCF',alignItems:'center',justifyContent:'center'}}>
+              <View style={{position:'absolute',width:82,height:82,borderRadius:41,borderWidth:7,borderColor:'transparent',borderTopColor:'#FF8B70',borderRightColor:'#FF8B70',transform:[{rotate:'-45deg'}]}}/>
+              <Text style={{fontSize:18,fontWeight:'900',color:theme.text}}>{(()=>{const n=habits.filter(h=>JSON.parse(h.days).includes(WEEKDAYS[new Date().getDay()])).length;const d=habitLogs.filter(x=>x.completed_date===dayKey(new Date())).length;return n?Math.min(100,Math.round(d/n*100)):0;})()}%</Text>
             </View>
           </View>
-          <Pressable onPress={newNote} style={{alignSelf:'flex-start',backgroundColor:darkMode?'#F4F0FF':'#211B3B',paddingHorizontal:15,paddingVertical:10,borderRadius:18,marginTop:14}}>
-            <Text style={{fontSize:11,fontWeight:'900',color:darkMode?'#211B3B':'#FFFFFF'}}>＋ New note</Text>
-          </Pressable>
+          <View style={{height:8,borderRadius:8,backgroundColor:darkMode?'#59483F':'#F3DCCF',marginTop:16,overflow:'hidden'}}><View style={{height:8,borderRadius:8,backgroundColor:'#FF8B70',width:(()=>{const n=habits.filter(h=>JSON.parse(h.days).includes(WEEKDAYS[new Date().getDay()])).length;const d=habitLogs.filter(x=>x.completed_date===dayKey(new Date())).length;return (n?Math.min(100,d/n*100):0)+'%';})()}}/></View>
         </View>
-        <View style={{paddingHorizontal:20,marginBottom:23}}>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
-            <Text style={[s.section,{color:theme.muted}]}>THIS WEEK</Text><Text style={{fontSize:10,color:theme.muted}}>Choose a day</Text>
-          </View>
-          <View style={{flexDirection:'row',justifyContent:'space-between',gap:5}}>
-            {Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-d.getDay()+i);const key=dayKey(d);const selected=homeSelectedDate===key;return <Pressable key={key} onPress={()=>setHomeSelectedDate(key)} style={{flex:1,minHeight:67,borderRadius:18,borderWidth:1,borderColor:selected?(darkMode?'#B9A7FF':'#15131F'):theme.border,backgroundColor:selected?(darkMode?'#B9A7FF':'#15131F'):theme.surface,alignItems:'center',justifyContent:'center',gap:5}}>
-              <Text style={{fontSize:10,color:selected?(darkMode?'#211B3B':'#FFFFFF'):theme.muted,fontWeight:'600'}}>{WEEKDAYS[d.getDay()]}</Text>
-              <Text style={{fontSize:14,color:selected?(darkMode?'#211B3B':'#FFFFFF'):theme.text,fontWeight:'800'}}>{d.getDate()}</Text>
-            </Pressable>;})}
-          </View>
+        <View style={{marginHorizontal:20,marginTop:16,flexDirection:'row',gap:9}}>
+          <View style={{flex:1,backgroundColor:theme.surface,borderRadius:17,padding:14,borderWidth:1,borderColor:theme.border}}><Text style={{fontSize:10,color:theme.muted}}>ACTIVE HABITS</Text><Text style={{fontSize:22,fontWeight:'900',color:theme.text,marginTop:5}}>{habits.length}</Text><Text style={{fontSize:10,color:theme.muted}}>Your routines</Text></View>
+          <View style={{flex:1,backgroundColor:theme.surface,borderRadius:17,padding:14,borderWidth:1,borderColor:theme.border}}><Text style={{fontSize:10,color:theme.muted}}>COMPLETED TODAY</Text><Text style={{fontSize:22,fontWeight:'900',color:theme.text,marginTop:5}}>{habitLogs.filter(x=>x.completed_date===dayKey(new Date())).length}</Text><Text style={{fontSize:10,color:theme.muted}}>Small wins count</Text></View>
         </View>
-        <View style={{paddingHorizontal:20}}>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
-            <Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.5,color:theme.text}}>Your plan</Text>
-            <Pressable onPress={()=>setTab('Habits')}><Text style={{fontSize:11,color:darkMode?'#B9A7FF':'#6D63C8',fontWeight:'800'}}>View habits →</Text></Pressable>
-          </View>
-          <View style={{flexDirection:'row',gap:10}}>
-            <Pressable onPress={()=>setTab('Sheets')} style={{flex:1,minHeight:178,borderRadius:22,backgroundColor:darkMode?'#6B4B34':'#FFBD5D',padding:16,justifyContent:'space-between'}}>
-              <View><View style={{alignSelf:'flex-start',backgroundColor:'rgba(255,255,255,0.42)',paddingHorizontal:10,paddingVertical:5,borderRadius:14}}><Text style={{fontSize:10,color:darkMode?'#FFF4E8':'#65401A',fontWeight:'800'}}>YOUR NOTES</Text></View>
-                <Text style={{fontSize:22,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{notes.filter(n=>!n.archived).length} sheets</Text><Text style={{fontSize:11,color:darkMode?'#F8E8DC':'#67451F',marginTop:5}}>Thoughts saved locally</Text></View>
-              <Text style={{fontSize:28,color:darkMode?'#FFFFFF':'#5A3713'}}>▤</Text>
-            </Pressable>
-            <Pressable onPress={()=>setTab('Habits')} style={{flex:1,minHeight:178,borderRadius:22,backgroundColor:darkMode?'#334E68':'#A9CCFF',padding:16,justifyContent:'space-between'}}>
-              <View><View style={{alignSelf:'flex-start',backgroundColor:'rgba(255,255,255,0.48)',paddingHorizontal:10,paddingVertical:5,borderRadius:14}}><Text style={{fontSize:10,color:darkMode?'#FFFFFF':'#294466',fontWeight:'800'}}>HABIT TRACKER</Text></View>
-                <Text style={{fontSize:22,fontWeight:'900',color:darkMode?'#FFFFFF':'#172B45',marginTop:18}}>{habits.length} habits</Text><Text style={{fontSize:11,color:darkMode?'#D9E8F6':'#355477',marginTop:5}}>{habitLogs.filter(x=>x.completed_date===homeSelectedDate).length} done on selected day</Text></View>
-              <Text style={{fontSize:28,color:darkMode?'#FFFFFF':'#355477'}}>✓</Text>
-            </Pressable>
-          </View>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:24,marginBottom:12}}>
-            <Text style={{fontSize:19,fontWeight:'900',color:theme.text}}>Recent sheets</Text>
-            <Pressable onPress={()=>setTab('Sheets')}><Text style={{fontSize:11,color:darkMode?'#B9A7FF':'#6D63C8',fontWeight:'800'}}>See all →</Text></Pressable>
-          </View>
-          {notes.filter(n=>!n.archived).slice(0,3).map(n=><View key={n.id} style={{marginBottom:10}}><NoteCard item={n}/></View>)}
-          {notes.filter(n=>!n.archived).length===0&&<Text style={[s.empty,{color:theme.muted}]}>Your first note is waiting. Tap the button above to create it.</Text>}
+        <View style={{paddingHorizontal:20,marginTop:22}}>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><Text style={{fontSize:19,fontWeight:'900',color:theme.text}}>Today's habits</Text><Pressable onPress={()=>setTab('Analytics')}><Text style={{fontSize:11,fontWeight:'900',color:'#F07862'}}>See all →</Text></Pressable></View>
+          {habits.length===0?<View style={{backgroundColor:theme.surface,borderRadius:20,padding:18,borderWidth:1,borderColor:theme.border}}><Text style={{fontSize:16,fontWeight:'900',color:theme.text}}>Start with one small habit</Text><Text style={{fontSize:12,color:theme.muted,marginTop:6}}>Add a routine and choose the days you want to follow it.</Text><Pressable onPress={openNewHabit} style={[s.primaryButton,{backgroundColor:'#FF806D'}]}><Text style={s.primaryText}>＋ Create first habit</Text></Pressable></View>:habits.filter(h=>JSON.parse(h.days).includes(WEEKDAYS[new Date().getDay()])).map(h=>{const done=habitLogs.some(x=>x.habit_id===h.id&&x.completed_date===dayKey(new Date()));const log=habitLogs.find(x=>x.habit_id===h.id&&x.completed_date===dayKey(new Date()));return <View key={h.id} style={{backgroundColor:theme.surface,borderRadius:16,padding:13,marginBottom:9,borderWidth:1,borderColor:theme.border,flexDirection:'row',alignItems:'center',gap:11}}><View style={{width:38,height:38,borderRadius:13,backgroundColor:darkMode?'#493A56':'#F3EDFF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:19}}>{/read|book/i.test(h.name)?'📚':/run|walk|exercise|workout/i.test(h.name)?'🏃':/meditat|breath|yoga/i.test(h.name)?'🧘':/water/i.test(h.name)?'💧':'✦'}</Text></View><View style={{flex:1}}><Text style={{fontSize:13,fontWeight:'900',color:theme.text}}>{h.name}</Text><Text style={{fontSize:10,color:theme.muted,marginTop:3}}>{done?'Completed today ✓': 'Scheduled for today'}{log?.feedback?' · '+log.feedback:''}</Text></View><Pressable onPress={()=>done?openCompletion(h,dayKey(new Date())):openCompletion(h,dayKey(new Date()))} style={{width:27,height:27,borderRadius:14,borderWidth:1.5,borderColor:done?'#FF806D':theme.border,backgroundColor:done?'#FF806D':'transparent',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:15,color:'#FFFFFF',fontWeight:'900'}}>{done?'✓':''}</Text></Pressable></View>;})}
+        </View>
+        <View style={{paddingHorizontal:20,marginTop:8,flexDirection:'row',gap:10}}>
+          <Pressable onPress={()=>setTab('Calendar')} style={{flex:1,backgroundColor:darkMode?'#423746':'#FFE9E1',padding:15,borderRadius:17}}><Text style={{fontSize:20}}>▦</Text><Text style={{fontSize:12,fontWeight:'900',color:theme.text,marginTop:8}}>Habit calendar</Text><Text style={{fontSize:10,color:theme.muted,marginTop:3}}>View your month</Text></Pressable>
+          <Pressable onPress={()=>setTab('Sheets')} style={{flex:1,backgroundColor:darkMode?'#303F4D':'#EAF2FA',padding:15,borderRadius:17}}><Text style={{fontSize:20}}>▤</Text><Text style={{fontSize:12,fontWeight:'900',color:theme.text,marginTop:8}}>My notes</Text><Text style={{fontSize:10,color:theme.muted,marginTop:3}}>{notes.filter(n=>!n.archived).length} saved sheets</Text></Pressable>
         </View>
       </ScrollView>
-      <Pressable onPress={newNote} style={[s.fab,{backgroundColor:darkMode?'#8E7BD2':BLUE}]}><Text style={s.fabText}>＋</Text></Pressable>
     </>}
     {tab==='Sheets'&&<>
       <Header title="All sheets." sub="Your notes, organised your way"/>
@@ -459,77 +433,59 @@ function AppInner() {
       <FlatList data={visibleNotes} keyExtractor={n=>n.id} renderItem={({item})=><NoteCard item={item}/>} contentContainerStyle={{paddingHorizontal:20,paddingBottom:110,gap:12}} ListEmptyComponent={<Text style={s.empty}>No sheets found.</Text>}/>
       <Pressable onPress={newNote} style={s.fab}><Text style={s.fabText}>＋</Text></Pressable>
     </>}
-    {tab==='Habits'&&<>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:120}}>
-        <View style={[s.header,{paddingTop:18}]}>
-          <View style={{flex:1}}>
-            <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.5,color:darkMode?'#B9A7FF':'#7062C8'}}>HABY · HABIT SPACE</Text>
-            <Text style={[s.heading,{fontSize:26,color:theme.text,marginTop:5}]}>Build a better you.</Text>
-            <Text style={[s.sub,{color:theme.muted}]}>Little by little, day by day.</Text>
-          </View>
-          <Pressable onPress={openNewHabit} style={{width:44,height:44,borderRadius:15,backgroundColor:darkMode?'#44366E':'#EEE9FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:25,color:darkMode?'#E8DEFF':'#6958C7'}}>＋</Text></Pressable>
+    {tab==='Analytics'&&<>
+      <Header title="All habits" sub="Your routines, progress and consistency"/>
+      <ScrollView contentContainerStyle={{padding:20,paddingBottom:115,gap:13}}>
+        <View style={{backgroundColor:darkMode?'#3B3030':'#FFF0E6',borderRadius:20,padding:18}}>
+          <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1,color:'#B87964'}}>YOUR PROGRESS</Text>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:8}}><View><Text style={{fontSize:25,fontWeight:'900',color:theme.text}}>{habits.length} habits</Text><Text style={{fontSize:11,color:theme.muted,marginTop:4}}>Total routines you are building</Text></View><Text style={{fontSize:28,fontWeight:'900',color:'#FF806D'}}>{habits.length?Math.round(habits.reduce((sum,h)=>sum+habitLogs.filter(x=>x.habit_id===h.id).length,0)/Math.max(1,habits.length*7)*100):0}%</Text></View>
+          <View style={{height:9,borderRadius:8,backgroundColor:darkMode?'#59483F':'#F3DCCF',marginTop:15,overflow:'hidden'}}><View style={{height:9,backgroundColor:'#FF806D',width:(()=>{const n=habits.reduce((sum,h)=>sum+habitLogs.filter(x=>x.habit_id===h.id).length,0);return Math.min(100,n/Math.max(1,habits.length*7)*100)+'%';})()}}/></View>
         </View>
-        <View style={{marginHorizontal:20,marginTop:10,padding:20,borderRadius:24,backgroundColor:darkMode?'#30264D':'#EDE8FF'}}>
-          <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.5,color:darkMode?'#CFC0FF':'#7566C5'}}>YOUR DAILY PROMISE</Text>
-          <Text style={{fontSize:25,lineHeight:31,fontWeight:'900',color:darkMode?'#FFFFFF':'#211A3C',marginTop:10}}>The best time to{'\n'}start is now.</Text>
-          <Text style={{fontSize:12,color:darkMode?'#D5CFF0':'#625A7D',marginTop:8}}>Every small action is a vote for the person you want to become.</Text>
-          <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:19}}>
-            {[{v:habits.length,l:'Active habits'},{v:habitLogs.filter(x=>x.completed_date===dayKey(new Date())).length,l:'Done today'},{v:habits.length?Math.round(habitLogs.filter(x=>x.completed_date===dayKey(new Date())).length/habits.length*100)+'%':'0%',l:'Daily progress'}].map(x=><View key={x.l}><Text style={{fontSize:23,fontWeight:'900',color:darkMode?'#FFFFFF':'#5946B2'}}>{x.v}</Text><Text style={{fontSize:10,color:darkMode?'#CFC0FF':'#7566A5'}}>{x.l}</Text></View>)}
-          </View>
-        </View>
-        <View style={{paddingHorizontal:20,marginTop:23}}>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><Text style={{fontSize:19,fontWeight:'900',color:theme.text}}>Your week</Text><Text style={{fontSize:10,color:theme.muted}}>Tap a day to track</Text></View>
-          <View style={{flexDirection:'row',justifyContent:'space-between',gap:5}}>
-            {Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-d.getDay()+i);const key=dayKey(d);const selected=homeSelectedDate===key;const done=habitLogs.filter(x=>x.completed_date===key).length;return <Pressable key={key} onPress={()=>setHomeSelectedDate(key)} style={{flex:1,minHeight:67,borderRadius:16,borderWidth:1,borderColor:selected?'#7865C4':theme.border,backgroundColor:selected?(darkMode?'#7865C4':'#6D5ACB'):theme.surface,alignItems:'center',justifyContent:'center',gap:4}}><Text style={{fontSize:10,fontWeight:'700',color:selected?'#FFFFFF':theme.muted}}>{WEEKDAYS[d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'900',color:selected?'#FFFFFF':theme.text}}>{d.getDate()}</Text><View style={{width:5,height:5,borderRadius:3,backgroundColor:done>0?(selected?'#FFFFFF':'#8C79E8'):'transparent'}}/></Pressable>;})}
-          </View>
-        </View>
-        <View style={{paddingHorizontal:20,marginTop:24}}>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><View><Text style={{fontSize:20,fontWeight:'900',color:theme.text}}>Your habits</Text><Text style={{fontSize:11,color:theme.muted,marginTop:3}}>{homeSelectedDate===dayKey(new Date())?'Keep your promises to yourself':'Selected · '+homeSelectedDate}</Text></View><Pressable onPress={openNewHabit}><Text style={{fontSize:11,fontWeight:'900',color:darkMode?'#B9A7FF':'#6D5ACB'}}>＋ Add new</Text></Pressable></View>
-          {habits.length===0?<View style={{backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,borderRadius:22,padding:18,gap:12}}>
-            <Text style={{fontSize:17,fontWeight:'900',color:theme.text}}>Choose your first habit</Text><Text style={{fontSize:12,color:theme.muted,lineHeight:18}}>Start with a small routine. Pick one below or create your own.</Text>
-            <View style={{flexDirection:'row',flexWrap:'wrap',gap:9}}>{['Reading','Exercise','Meditation','Drink water','Journaling','Study'].map((name,i)=><Pressable key={name} onPress={()=>{setHabitName(name);setHabitDays(['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);setHabitModal(true);}} style={{width:'47%',minHeight:78,borderRadius:16,backgroundColor:[darkMode?'#263B52':'#EAF3FF',darkMode?'#493653':'#FCEEF5',darkMode?'#3D355E':'#F0EDFF',darkMode?'#284B48':'#E9F8F4',darkMode?'#4C3E2C':'#FFF4DF',darkMode?'#263B52':'#EAF3FF'][i],padding:12,justifyContent:'space-between'}}><Text style={{fontSize:22}}>{['📚','🏃','🧘','💧','✍️','🎯'][i]}</Text><Text style={{fontSize:12,fontWeight:'800',color:theme.text}}>{name}</Text></Pressable>)}</View>
-            <Pressable onPress={openNewHabit} style={{backgroundColor:'#6D5ACB',padding:14,borderRadius:15,alignItems:'center'}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>Create my own habit</Text></Pressable>
-          </View>:habits.map((h,index)=>{
-            const days=JSON.parse(h.days) as string[];const completed=habitLogs.filter(x=>x.habit_id===h.id);const selectedDateDone=completed.some(x=>x.completed_date===homeSelectedDate);const selectedDayLabel=WEEKDAYS[new Date(homeSelectedDate+'T12:00:00').getDay()];const scheduled=days.includes(selectedDayLabel);const thisWeek=completed.filter(x=>{const d=new Date(x.completed_date+'T12:00:00');const now=new Date();const start=new Date(now);start.setDate(now.getDate()-now.getDay());return d>=start;}).length;const feedback=completed.find(x=>x.completed_date===homeSelectedDate)?.feedback;
-            return <View key={h.id} style={{backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,borderRadius:22,padding:15,marginBottom:12}}>
-              <View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{width:48,height:48,borderRadius:16,backgroundColor:darkMode?'#382E56':['#F0ECFF','#EAF3FF','#FFF3E3','#E9F8F4'][index%4],alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23}}>{/read|book/i.test(h.name)?'📚':/run|walk|exercise|workout/i.test(h.name)?'🏃':/meditat|breath|yoga/i.test(h.name)?'🧘':/water/i.test(h.name)?'💧':/write|journal/i.test(h.name)?'✍️':'✦'}</Text></View><View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'900',color:theme.text}}>{h.name}</Text><Text style={{fontSize:10,color:theme.muted,marginTop:3}}>This week · {thisWeek} completed</Text></View><Pressable onPress={()=>deleteHabit(h)} hitSlop={10}><Text style={{fontSize:20,color:theme.muted}}>···</Text></Pressable></View>
-              <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:16,marginBottom:8}}><Text style={{fontSize:10,fontWeight:'800',color:theme.muted}}>WEEKLY ROUTINE</Text><Text style={{fontSize:10,fontWeight:'800',color:'#7865C4'}}>{thisWeek}/{days.length} days</Text></View>
-              <View style={{flexDirection:'row',justifyContent:'space-between',gap:5}}>{Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-d.getDay()+i);const date=dayKey(d);const label=WEEKDAYS[d.getDay()];const done=completed.some(x=>x.completed_date===date);const active=days.includes(label);return <Pressable key={date} disabled={!active} onPress={()=>{setHomeSelectedDate(date);if(done)openCompletion(h,date);else openCompletion(h,date);}} style={{flex:1,alignItems:'center',gap:5,opacity:active?1:0.3}}><Text style={{fontSize:9,color:theme.muted,fontWeight:'700'}}>{label}</Text><View style={{width:31,height:31,borderRadius:11,alignItems:'center',justifyContent:'center',backgroundColor:done?'#7865C4':theme.surface2,borderWidth:1,borderColor:theme.border}}><Text style={{fontSize:11,fontWeight:'900',color:done?'#FFFFFF':theme.text}}>{done?'✓':d.getDate()}</Text></View></Pressable>;})}</View>
-              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:14,paddingTop:12,borderTopWidth:1,borderTopColor:theme.border}}><View style={{flex:1}}><Text style={{fontSize:11,fontWeight:'800',color:theme.text}}>{selectedDateDone?'Completed ✓':scheduled?'Ready for this day':'Rest day'}</Text>{feedback?<Text numberOfLines={1} style={{fontSize:10,color:theme.muted,marginTop:3}}>“{feedback}”</Text>:<Text style={{fontSize:10,color:theme.muted,marginTop:3}}>{scheduled?'Tap to log your progress':'Not scheduled today'}</Text>}</View>{scheduled&&<Pressable onPress={()=>openCompletion(h,homeSelectedDate)} style={{backgroundColor:'#6D5ACB',paddingHorizontal:13,paddingVertical:9,borderRadius:13}}><Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{selectedDateDone?'Edit log':'Mark done'}</Text></Pressable>}</View>
-            </View>;
-          })}
-        </View>
-        {habits.length>0&&<View style={{marginHorizontal:20,marginTop:8,backgroundColor:darkMode?'#29223E':'#F1EDFF',borderRadius:21,padding:17}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.3,color:darkMode?'#CFC0FF':'#7868C8'}}>A LITTLE REMINDER</Text><Text style={{fontSize:16,fontWeight:'900',color:theme.text,marginTop:7}}>Progress, not perfection.</Text><Text style={{fontSize:11,color:theme.muted,marginTop:4,lineHeight:17}}>Missed a day? That's okay. Your next small step is what counts.</Text></View>}
+        <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={{fontSize:18,fontWeight:'900',color:theme.text}}>Your routine</Text><Pressable onPress={openNewHabit}><Text style={{fontSize:11,fontWeight:'900',color:'#F07862'}}>＋ Add habit</Text></Pressable></View>
+        {habits.length===0?<View style={{backgroundColor:theme.surface,borderRadius:18,padding:18,borderWidth:1,borderColor:theme.border}}><Text style={{fontSize:15,fontWeight:'900',color:theme.text}}>No habits yet</Text><Text style={{fontSize:11,color:theme.muted,marginTop:5}}>Create a habit to start tracking your progress.</Text></View>:habits.map((h,index)=>{const days=JSON.parse(h.days) as string[];const logs=habitLogs.filter(x=>x.habit_id===h.id);const weekCount=logs.filter(x=>{const d=new Date(x.completed_date+'T12:00:00');const now=new Date();const start=new Date(now);start.setDate(now.getDate()-now.getDay());return d>=start;}).length;const percent=Math.min(100,Math.round(weekCount/Math.max(1,days.length)*100));return <View key={h.id} style={{backgroundColor:theme.surface,borderRadius:18,padding:15,borderWidth:1,borderColor:theme.border}}>
+          <View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={{width:40,height:40,borderRadius:13,backgroundColor:darkMode?'#493A56':'#F3EDFF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:20}}>{/read|book/i.test(h.name)?'📚':/run|walk|exercise|workout/i.test(h.name)?'🏃':/meditat|breath|yoga/i.test(h.name)?'🧘':/water/i.test(h.name)?'💧':'✦'}</Text></View><View style={{flex:1}}><Text style={{fontSize:14,fontWeight:'900',color:theme.text}}>{h.name}</Text><Text style={{fontSize:10,color:theme.muted,marginTop:3}}>{days.join(' · ')}</Text></View><Pressable onPress={()=>deleteHabit(h)}><Text style={{fontSize:19,color:theme.muted}}>···</Text></Pressable></View>
+          <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:14}}><Text style={{fontSize:10,color:theme.muted}}>{weekCount}/{days.length} this week</Text><Text style={{fontSize:10,fontWeight:'900',color:'#F07862'}}>{percent}%</Text></View>
+          <View style={{height:7,borderRadius:8,backgroundColor:theme.surface2,marginTop:7,overflow:'hidden'}}><View style={{height:7,borderRadius:8,backgroundColor:'#FF806D',width:percent+'%'}}/></View>
+          <Text style={{fontSize:10,color:theme.muted,marginTop:8}}>{logs.length} total completions</Text>
+        </View>;})}
       </ScrollView>
     </>}
-    {tab==='Schedule'&&<>
-      <Header title="Make time." sub="Reminders linked to your sheets"/>
-      <FlatList data={notes.filter(n=>!n.archived&&n.reminder_at)} keyExtractor={n=>n.id} contentContainerStyle={{padding:20,paddingBottom:110,gap:12}} renderItem={({item})=><Pressable onPress={()=>editNote(item)} style={[s.scheduleCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.scheduleDate}>◷  {item.reminder_at}</Text><Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>{item.title}</Text><Text style={s.cardBody} numberOfLines={2}>{item.body}</Text></Pressable>} ListEmptyComponent={<View style={[s.emptyPanel,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>Nothing scheduled yet</Text><Text style={[s.cardBody,{color:darkMode?'#A7B4C8':MUTED}]}>Add a reminder to any sheet and Haby can notify you at the right time.</Text><Pressable style={s.primaryButton} onPress={newNote}><Text style={s.primaryText}>＋ Create a reminder</Text></Pressable></View>}/>
-    </>}
-    {tab==='AI'&&<>
-      <Header title="A little clarity." sub="Your online writing companion"/>
-      <ScrollView contentContainerStyle={{padding:20,paddingBottom:110}}>
-        <View style={s.aiBadge}><Text style={s.aiBadgeText}>✦  HABY AI</Text></View>
-        <View style={[s.aiCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={[s.cardTitle,{color:darkMode?'#F3F6FC':INK}]}>What are you thinking about?</Text><Text style={[s.cardBody,{color:darkMode?'#A7B4C8':MUTED}]}>Summarise notes, organise ideas, create checklists or improve a draft.</Text>
-          <TextInput multiline value={aiPrompt} onChangeText={setAiPrompt} placeholder="Paste a note or write a request..." style={s.aiInput}/>
-          <Pressable style={s.primaryButton} onPress={askAI} disabled={aiBusy}><Text style={s.primaryText}>{aiBusy?'Thinking...':'Ask Haby AI  →'}</Text></Pressable>
+    {tab==='Calendar'&&<>
+      <Header title="Calendar" sub="Your habit history, one day at a time"/>
+      <ScrollView contentContainerStyle={{padding:20,paddingBottom:115,gap:15}}>
+        <View style={{backgroundColor:theme.surface,borderRadius:20,padding:17,borderWidth:1,borderColor:theme.border}}>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:18}}>
+            <Text style={{fontSize:15,fontWeight:'900',color:theme.text}}>{calendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
+            <View style={{flexDirection:'row',gap:18}}><Pressable onPress={()=>setCalendarMonth(new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1))}><Text style={{fontSize:22,color:theme.text}}>‹</Text></Pressable><Pressable onPress={()=>setCalendarMonth(new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1))}><Text style={{fontSize:22,color:theme.text}}>›</Text></Pressable></View>
+          </View>
+          <View style={{flexDirection:'row',justifyContent:'space-around',marginBottom:9}}>{WEEKDAYS.map(d=><Text key={d} style={{width:'13%',textAlign:'center',fontSize:10,color:theme.muted}}>{d}</Text>)}</View>
+          <View style={{flexDirection:'row',flexWrap:'wrap'}}>
+            {Array.from({length:new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1).getDay()},(_,i)=><View key={'blank'+i} style={{width:'14.28%',height:42}}/>)}
+            {Array.from({length:new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0).getDate()},(_,i)=>{const d=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),i+1);const key=dayKey(d);const done=habitLogs.filter(x=>x.completed_date===key).length;const selected=homeSelectedDate===key;return <Pressable key={key} onPress={()=>setHomeSelectedDate(key)} style={{width:'14.28%',height:42,alignItems:'center',justifyContent:'center'}}><View style={{width:31,height:31,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:selected?'#FF806D':done?(darkMode?'#684D43':'#FFE4D8'):theme.surface2}}><Text style={{fontSize:10,fontWeight:selected?'900':'500',color:selected?'#FFFFFF':theme.text}}>{i+1}</Text></View></Pressable>;})}
+          </View>
         </View>
-        {!!aiReply&&<View style={[s.replyCard,{backgroundColor:darkMode?'#203451':'#EAF2FF'}]}><Text style={s.section}>AI RESPONSE</Text><Text selectable style={s.replyText}>{aiReply}</Text></View>}
-        <Text style={s.smallPrint}>Online AI sends the text you submit to your selected AI provider. Do not submit passwords, financial secrets or other sensitive information.</Text>
+        <View style={{backgroundColor:theme.surface,borderRadius:18,padding:17,borderWidth:1,borderColor:theme.border}}>
+          <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1,color:theme.muted}}>SELECTED DAY</Text>
+          <Text style={{fontSize:23,fontWeight:'900',color:theme.text,marginTop:6}}>{new Date(homeSelectedDate+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</Text>
+          <Text style={{fontSize:11,color:theme.muted,marginTop:4}}>{habitLogs.filter(x=>x.completed_date===homeSelectedDate).length} habit completions recorded</Text>
+          {habitLogs.filter(x=>x.completed_date===homeSelectedDate).map(log=>{const h=habits.find(x=>x.id===log.habit_id);return <View key={log.id} style={{paddingVertical:10,borderBottomWidth:1,borderBottomColor:theme.border}}><Text style={{fontSize:12,fontWeight:'800',color:theme.text}}>✓  {h?.name||'Habit'}</Text>{log.feedback?<Text style={{fontSize:10,color:theme.muted,marginTop:3}}>{log.feedback}</Text>:null}</View>;})}
+        </View>
+        <View style={{backgroundColor:darkMode?'#3B3030':'#FFF0E6',borderRadius:18,padding:17}}><Text style={{fontSize:10,fontWeight:'900',color:'#B87964'}}>MONTHLY OVERVIEW</Text><Text style={{fontSize:24,fontWeight:'900',color:theme.text,marginTop:6}}>{habitLogs.filter(x=>{const d=new Date(x.completed_date+'T12:00:00');return d.getMonth()===calendarMonth.getMonth()&&d.getFullYear()===calendarMonth.getFullYear();}).length} completed logs</Text><Text style={{fontSize:11,color:theme.muted,marginTop:4}}>Peach marks show days with at least one completed habit.</Text></View>
       </ScrollView>
     </>}
-    {tab==='Settings'&&<>
-      <Header title="Your Haby." sub="Privacy, preferences and AI connection"/>
-      <ScrollView contentContainerStyle={{padding:20,paddingBottom:110,gap:14}}>
-        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={[s.section,{color:theme.muted}]}>APPEARANCE</Text><View style={s.settingRow}><View style={{flex:1}}><Text style={[s.settingLabel,{color:theme.text}]}>Dark mode</Text><Text style={{fontSize:10,color:theme.muted,marginTop:4}}>Use a darker interface across Haby</Text></View><Pressable onPress={toggleTheme} style={{backgroundColor:darkMode?BLUE:'#E6ECF5',borderRadius:20,paddingHorizontal:14,paddingVertical:8}}><Text style={{fontSize:11,fontWeight:'900',color:darkMode?'#FFFFFF':'#52627A'}}>{darkMode?'ON':'OFF'}</Text></Pressable></View><View style={{flexDirection:'row',gap:8,marginTop:12}}><Pressable onPress={()=>{setDarkMode(false);SecureStore.setItemAsync('trackii.theme','light').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:!darkMode?BLUE:theme.surface2,alignItems:'center'}}><Text style={{color:!darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☀ Light</Text></Pressable><Pressable onPress={()=>{setDarkMode(true);SecureStore.setItemAsync('trackii.theme','dark').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:darkMode?BLUE:theme.surface2,alignItems:'center'}}><Text style={{color:darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☾ Dark</Text></Pressable></View></View>
-        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.section}>PRIVACY & STORAGE</Text><View style={s.settingRow}><Text style={s.settingLabel}>Storage</Text><Text style={s.settingValue}>Local SQLite</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>App lock</Text><Text style={s.settingValue}>Biometric</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>Sheets</Text><Text style={s.settingValue}>{notes.length}</Text></View><Pressable style={s.outlineButton} onPress={exportBackup}><Text style={s.outlineText}>Export notes backup (JSON)</Text></Pressable></View>
-        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.section}>ONLINE AI CONNECTION</Text><Text style={s.fieldLabel}>API endpoint</Text><TextInput value={endpoint} onChangeText={setEndpoint} autoCapitalize="none" style={s.field} placeholder="https://api.openai.com/v1/chat/completions"/><Text style={s.fieldLabel}>Model</Text><TextInput value={model} onChangeText={setModel} autoCapitalize="none" style={s.field} placeholder="gpt-4o-mini"/><Text style={s.fieldLabel}>API key</Text><TextInput value={apiKey} onChangeText={setApiKey} secureTextEntry autoCapitalize="none" style={s.field} placeholder="Paste your provider API key"/><Pressable style={s.primaryButton} onPress={saveAISettings}><Text style={s.primaryText}>Save AI connection</Text></Pressable><Text style={s.smallPrint}>The API key is stored using the device secure storage. For a personal build this is convenient, but a key embedded in a mobile app is not as secure as a private server proxy. Use a restricted key and set provider spending limits.</Text></View>
-        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.section}>ABOUT</Text><Text style={s.settingValue}>Haby · Version 1.0.0</Text><Text style={s.smallPrint}>Local-first personal notes. No account or cloud sync is configured.</Text></View>
+    {tab==='Profile'&&<>
+      <Header title="Your profile" sub="Preferences and personal settings"/>
+      <ScrollView contentContainerStyle={{padding:20,paddingBottom:115,gap:14}}>
+        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border,alignItems:'center',padding:24}]}><View style={{width:68,height:68,borderRadius:24,backgroundColor:darkMode?'#493A56':'#F3EDFF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34,fontWeight:'900',color:'#7865C4'}}>H</Text></View><Text style={{fontSize:20,fontWeight:'900',color:theme.text,marginTop:12}}>Haby</Text><Text style={{fontSize:10,color:theme.muted,marginTop:4}}>made with love by VK &amp; His Companion &quot;AI&quot;</Text></View>
+        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={[s.section,{color:theme.muted}]}>APPEARANCE</Text><View style={s.settingRow}><View style={{flex:1}}><Text style={[s.settingLabel,{color:theme.text}]}>Dark mode</Text><Text style={{fontSize:10,color:theme.muted,marginTop:4}}>Choose a comfortable look</Text></View><Pressable onPress={toggleTheme} style={{backgroundColor:darkMode?'#FF806D':'#E6ECF5',borderRadius:20,paddingHorizontal:14,paddingVertical:8}}><Text style={{fontSize:11,fontWeight:'900',color:darkMode?'#FFFFFF':'#52627A'}}>{darkMode?'ON':'OFF'}</Text></Pressable></View><View style={{flexDirection:'row',gap:8,marginTop:12}}><Pressable onPress={()=>{setDarkMode(false);SecureStore.setItemAsync('trackii.theme','light').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:!darkMode?'#FF806D':theme.surface2,alignItems:'center'}}><Text style={{color:!darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☀ Light</Text></Pressable><Pressable onPress={()=>{setDarkMode(true);SecureStore.setItemAsync('trackii.theme','dark').catch(()=>{});}} style={{flex:1,padding:12,borderRadius:12,backgroundColor:darkMode?'#FF806D':theme.surface2,alignItems:'center'}}><Text style={{color:darkMode?'#FFFFFF':theme.text,fontWeight:'800'}}>☾ Dark</Text></Pressable></View></View>
+        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.section}>YOUR DATA</Text><View style={s.settingRow}><Text style={s.settingLabel}>Habits</Text><Text style={s.settingValue}>{habits.length}</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>Notes & sheets</Text><Text style={s.settingValue}>{notes.length}</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>Storage</Text><Text style={s.settingValue}>Local SQLite</Text></View><View style={s.settingRow}><Text style={s.settingLabel}>App lock</Text><Text style={s.settingValue}>Biometric</Text></View><Pressable style={s.outlineButton} onPress={()=>setTab('Sheets')}><Text style={s.outlineText}>Open my notes & sheets</Text></Pressable><Pressable style={s.outlineButton} onPress={exportBackup}><Text style={s.outlineText}>Export notes backup (JSON)</Text></Pressable></View>
+        <View style={[s.settingsCard,{backgroundColor:theme.surface,borderColor:theme.border}]}><Text style={s.section}>ABOUT</Text><Text style={s.settingValue}>Haby · Version 1.0.0</Text><Text style={s.smallPrint}>made with love by VK &amp; His Companion &quot;AI&quot;</Text></View>
       </ScrollView>
     </>}
-    <View style={[s.tabBar,{backgroundColor:theme.surface,borderColor:theme.border}]}>
-      {(['Home','Sheets','Habits','Schedule','AI','Settings'] as Tab[]).map((t,i)=><Pressable key={t} onPress={()=>setTab(t)} style={s.tab}><Text style={[s.tabIcon,{color:tab===t?BLUE:MUTED}]}>{['⌂','▤','✓','◷','✦','⚙'][i]}</Text><Text style={[s.tabText,{color:tab===t?BLUE:MUTED,fontWeight:tab===t?'800':'500'}]}>{t}</Text></Pressable>)}
+    <View style={[s.tabBar,{backgroundColor:theme.surface,borderColor:theme.border,height:70,paddingTop:7}]}>
+      {([{t:'Home',icon:'⌂'},{t:'Calendar',icon:'▦'},{t:'ADD',icon:'＋'},{t:'Analytics',icon:'▥'},{t:'Profile',icon:'♙'}] as const).map((item)=><Pressable key={item.t} onPress={()=>item.t==='ADD'?openNewHabit():setTab(item.t)} style={[s.tab,{justifyContent:'center',gap:3}]}><View style={item.t==='ADD'?{width:42,height:42,borderRadius:21,backgroundColor:'#FF806D',alignItems:'center',justifyContent:'center',marginTop:-20,elevation:4}:undefined}><Text style={{fontSize:item.t==='ADD'?27:19,color:item.t==='ADD'?'#FFFFFF':tab===item.t?'#FF806D':theme.muted,fontWeight:'700'}}>{item.icon}</Text></View>{item.t!=='ADD'&&<Text style={[s.tabText,{color:tab===item.t?'#FF806D':theme.muted,fontWeight:tab===item.t?'900':'500'}]}>{item.t}</Text>}</Pressable>)}
     </View>
+
 
     <Modal visible={habitModal} animationType="slide" onRequestClose={()=>setHabitModal(false)}>
       <SafeAreaView style={s.modalSafe}><View style={s.editorHeader}><Pressable onPress={()=>setHabitModal(false)}><Text style={s.cancel}>Cancel</Text></Pressable><Text style={s.editorTitle}>New habit</Text><Pressable onPress={saveHabit}><Text style={s.save}>Save</Text></Pressable></View><ScrollView contentContainerStyle={{padding:22}}><Text style={s.section}>HABIT NAME</Text><TextInput value={habitName} onChangeText={setHabitName} placeholder="e.g. Read for 20 minutes" style={s.field}/><Text style={[s.section,{marginTop:24}]}>FOLLOW THESE DAYS</Text><Text style={s.smallPrint}>Select every day you want this habit to appear in your routine.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:14}}>{WEEKDAYS.map(d=>{const selected=habitDays.includes(d);return <Pressable key={d} onPress={()=>setHabitDays(old=>selected?old.filter(x=>x!==d):WEEKDAYS.filter(x=>x===d||old.includes(x)))} style={[s.filter,{backgroundColor:selected?BLUE:'#F2F5FA',paddingHorizontal:16,paddingVertical:13}]}><Text style={{color:selected?'#FFFFFF':MUTED,fontWeight:'800'}}>{d}</Text></Pressable>;})}</View></ScrollView></SafeAreaView>
