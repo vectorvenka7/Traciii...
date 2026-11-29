@@ -97,6 +97,13 @@ const validDate = (s:string) => {
   const d = new Date(s);
   return !Number.isNaN(d.getTime()) && d.getTime() > Date.now();
 };
+const scheduledTarget = (startDate:string, days:string[], duration:number) => {
+  const start=new Date(startDate+'T12:00:00');
+  if (Number.isNaN(start.getTime())) return Math.max(1,duration);
+  let count=0;
+  for (let i=0;i<duration;i++) { const d=new Date(start); d.setDate(start.getDate()+i); if (days.includes(WEEKDAYS[d.getDay()])) count++; }
+  return Math.max(1,count);
+};
 
 function AppInner() {
   const [ready,setReady] = useState(false);
@@ -216,6 +223,9 @@ function AppInner() {
     const startDate=dayKey(new Date(completionHabit.created_at));
     if (completionDate>today) { Alert.alert('Future date','You can only record a challenge after completing it.'); return; }
     if (completionDate<startDate) { Alert.alert('Before challenge start','Choose a date on or after this challenge started.'); return; }
+    const scheduledDays=JSON.parse(completionHabit.days) as string[];
+    const selectedWeekday=WEEKDAYS[new Date(completionDate+'T12:00:00').getDay()];
+    if (!scheduledDays.includes(selectedWeekday)) { Alert.alert('Rest day','This habit is not scheduled for '+selectedWeekday+'.'); return; }
     try {
       const db=await dbPromise;
       await db.runAsync('INSERT OR REPLACE INTO habit_logs (id,habit_id,completed_date,feedback) VALUES (?,?,?,?)',makeId(),completionHabit.id,completionDate,completionFeedback.trim()||null);
@@ -417,7 +427,7 @@ function AppInner() {
         </View>
         {habits.length===0?<View style={{backgroundColor:theme.surface,borderRadius:20,padding:20,borderWidth:1,borderColor:theme.border,gap:9}}><Text style={{fontSize:17,fontWeight:'900',color:theme.text}}>Start your first challenge</Text><Text style={{fontSize:12,color:theme.muted,lineHeight:18}}>Pick a habit, choose 100, 200 or 365 days, then log each completed day to unlock milestones.</Text><Pressable onPress={openNewHabit} style={{backgroundColor:'#EB1B09',padding:14,borderRadius:14,alignItems:'center'}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>Create a challenge</Text></Pressable></View>:habits.map(h=>{
           const logs=habitLogs.filter(x=>x.habit_id===h.id);
-          const total=Math.max(1,h.duration_days||100);
+          const total=scheduledTarget(dayKey(new Date(h.created_at)),JSON.parse(h.days) as string[],h.duration_days||100);
           const percent=Math.min(100,Math.round(logs.length/total*100));
           const level=Math.min(100,Math.floor(logs.length/total*100));
           const milestones=[10,25,50,75,100];
@@ -432,7 +442,7 @@ function AppInner() {
             </View>
             <View style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-between'}}>
               <View><Text style={{fontSize:10,fontWeight:'900',letterSpacing:1,color:theme.muted}}>CURRENT LEVEL</Text><Text style={{fontSize:31,fontWeight:'900',color:'#EB1B09',marginTop:2}}>LVL {level}</Text></View>
-              <View style={{alignItems:'flex-end'}}><Text style={{fontSize:23,fontWeight:'900',color:theme.text}}>{percent}%</Text><Text style={{fontSize:10,color:theme.muted}}>{logs.length} / {total} days completed</Text></View>
+              <View style={{alignItems:'flex-end'}}><Text style={{fontSize:23,fontWeight:'900',color:theme.text}}>{percent}%</Text><Text style={{fontSize:10,color:theme.muted}}>{logs.length} / {total} scheduled check-ins</Text></View>
             </View>
             <View style={{height:12,borderRadius:8,backgroundColor:darkMode?'#463234':'#E4DADC',overflow:'hidden'}}><View style={{height:12,borderRadius:8,backgroundColor:'#EB1B09',width:percentWidth(percent)}}/></View>
             <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:1}}>
